@@ -1,4 +1,4 @@
-# QEMU console test · Aurelius boot pending
+# QEMU console test · Installed KVM guest
 
 The owner selected QEMU/KVM with Virtual Machine Manager (virt-manager)
 in place of VirtualBox. The original plan remains archived unchanged.
@@ -71,7 +71,7 @@ the firewall enable setting failed as expected. In that offline run the flake ch
 because the disconnected guest could not resolve github.com. No build
 or disk preparation ran. The source disc can be discarded after ejection.
 
-## Later installation inside the guest only
+## Installation inside the guest only
 
 After approval for disk preparation, confirm systemd-detect-virt reports
 kvm or qemu, EFI is present and lsblk shows only the intended blank 40 GiB
@@ -83,7 +83,7 @@ installer root inside that guest:
 
 ```sh
 mount /dev/disk/by-label/AUR_ROOT /mnt
-mount --mkdir /dev/disk/by-label/AUR_EFI /mnt/boot
+mount --mkdir -o umask=0077 /dev/disk/by-label/AUR_EFI /mnt/boot
 findmnt -R /mnt
 ```
 
@@ -148,6 +148,79 @@ neither ISO size nor idle RAM. Recursive content verification with
 passed for 626 paths. This checks stored contents separately from trust.
 Repeating the build with `--offline` reused the same output.
 
-Next run `lsblk -bo NAME,TYPE,SIZE,FSTYPE,LABEL` in the guest and follow
-the installation section after disk approval. Installed boot, login,
-networking after installation, reboot and rollback still need evidence.
+## Installed console test
+
+The first install used the verified closure inside the live guest.
+After verifying the mounts above, we used
+`nixos-install --system "$sys" --no-channel-copy --no-root-password`
+with the complete build path in sys. Root remained locked. We set a
+private operator password interactively and copied the reviewed source
+to /etc/aurelius in the guest. The initial system lacked serial output,
+so we temporarily appended `console=tty0 console=ttyS0,115200` to its
+systemd-boot options for headless testing. The powered-off snapshot
+preceded the first disk boot. Both optical discs were detached.
+
+The installer warned about readable EFI random seed data. Generation 1
+mounted /boot with mode 0755. In hosts/qemu/default.nix the new FAT
+mask removes group and other access. Use the same mask on the installer
+mount above. The guest kernel parameters keep the display console and
+add a password-protected serial console. Keep the serial endpoint private.
+No port forwarding or SSH is needed.
+
+From the installed guest with the updated source, run as root:
+
+```sh
+cd /etc/aurelius
+bash tools/check-guest.sh && nixos-rebuild switch --flake .#qemu
+```
+
+Check for success before rebooting. The switch updated fstab but the
+existing mount stayed at 0755. After reboot, as operator run
+`stat -c %a /boot` and `test ! -r /boot/loader/random-seed`.
+Expect 700 and exit status zero. Both passed on generation 2.
+
+### Recovery evidence · 2026-12-16
+
+The installed guest booted generation 1, then generation 2 after the
+rebuild. We selected generation 1 once via systemd-boot, logged in
+and verified the original system path. The next reboot returned to 2.
+The following commands reproduce the checks. Use the actual entry IDs
+shown by bootctl. Generation 1 predates serial support, so use the
+virtual display for that entry. In the headless test we temporarily
+restored its serial options and removed them after recovery.
+
+```sh
+readlink -f /run/current-system
+systemctl --failed
+systemctl is-active firewall home-manager-operator
+systemctl is-active sshd  # expect inactive
+ip route
+getent hosts nixos.org
+curl -fsS https://cache.nixos.org/nix-cache-info
+sudo bootctl list
+# Only after checking the ID of the previous generation
+sudo bootctl set-oneshot nixos-generation-1.conf
+sudo reboot
+```
+
+Compare the system path after each login. Generation 1 matched the
+first build above. Generation 2 matched
+`qh81q4kpk67if91sqjvjyf5yhiqk0z26-nixos-system-aurelius-vm-26.05.20261116.f684076`
+under /nix/store. Both passed password login, routing, DNS and HTTPS
+with active firewall and Home Manager, inactive SSH and no failed units.
+Root was locked. Shutdown logged watchdog warnings during reboot, but
+all requested boots completed. The cause remains unverified.
+
+Back on generation 2, `nix flake check --offline --no-update-lock-file`
+passed in /etc/aurelius. A single console MemTotal minus MemAvailable
+reading was 396,763,136 bytes. This was an early diagnostic without
+the five-minute wait or desktop. The powered-off image passed
+`qemu-img check` after the second snapshot.
+
+To undo the configuration change, revert the guest module and matching
+test, rebuild and reboot using the virtual display. This also restores
+the wider EFI permissions. Prefer keeping the mask when only removing
+serial access. See [recovery](security-recovery.md) for snapshot limits.
+Next boot the verified snapshot's working disk, confirm the generation
+with `readlink -f /run/current-system` and test Hyprland separately.
+Fresh-guest reproduction and the graphical benchmark remain open.

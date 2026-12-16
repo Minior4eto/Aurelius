@@ -23,12 +23,13 @@ Run `bash tests/check.sh` for offline structure and sampler checks.
 The guest target is QEMU/KVM with virt-manager. Run
 `bash tests/qemu-smoke.sh` to check the virtual hardware in software
 emulation without an ISO or access to existing VMs.
-The [first locked console build](docs/qemu.md) passed under KVM in the
-checksum-verified 26.11 live installer. The 26.05 system and dependencies
-measured 1.2 GiB. Installed boot, login and recovery remain open.
-Next, follow the guest-only disk approval and installation steps in
-[the QEMU procedure](docs/qemu.md).
+The [installed KVM console](docs/qemu.md) passed the locked 26.05 build,
+password login, networking, reboot and previous-generation recovery.
+The 26.11 installer was detached before booting the new disk. Both system
+closures measured 1.2 GiB. One console sample measured 396,763,136 bytes
+in use. The graphical idle limit remains 1,000,000,000 bytes.
 
-Milestone one stays open through console boot, previous-generation
-recovery, Hyprland, terminal shortcut, minimal Quickshell bar, persistent
-height changes, three cold-boot memory runs and fresh-guest reproduction.
+Next, start from the powered-off console snapshot and test Hyprland
+before adding Quickshell. Milestone one stays open through terminal
+shortcuts, the minimal bar, persistent height changes, three cold-boot
+memory runs and fresh-guest reproduction.

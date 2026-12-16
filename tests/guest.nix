@@ -25,13 +25,14 @@ assert flake.inputs.home-manager.inputs.nixpkgs.follows == "nixpkgs";
 assert lock.nodes.home-manager.inputs.nixpkgs == [ "nixpkgs" ];
 assert lock.nodes.nixpkgs.original.ref == "nixos-26.05";
 assert lock.nodes.home-manager.original.ref == "release-26.05";
+assert guest.boot.kernelParams == [ "console=tty0" "console=ttyS0,115200" ];
 assert guest.boot.loader.systemd-boot.enable;
 assert !guest.boot.loader.efi.canTouchEfiVariables;
 assert guest.services.qemuGuest.enable;
 assert builtins.elem "virtio_blk" guest.boot.initrd.availableKernelModules;
 assert builtins.attrNames guest.fileSystems == [ "/" "/boot" ];
 assert guest.fileSystems."/" == { device = "/dev/disk/by-label/AUR_ROOT"; fsType = "ext4"; };
-assert guest.fileSystems."/boot" == { device = "/dev/disk/by-label/AUR_EFI"; fsType = "vfat"; };
+assert guest.fileSystems."/boot" == { device = "/dev/disk/by-label/AUR_EFI"; fsType = "vfat"; options = [ "umask=0077" ]; };
 assert base.networking.firewall.enable && !base.services.openssh.enable;
 assert base.networking.useDHCP;
 builtins.deepSeq machine "Aurelius local configuration passed"
