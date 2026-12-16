@@ -1,0 +1,15 @@
+/result*
+/private/
+/measurements/
+*.log
+*.vdi
+*.vmdk
+*.vbox*
+*.ova
+*.iso
+*.img
+*.qcow2
+.env*
+*.key
+*.pem
+hardware-configuration.nix
