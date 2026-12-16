@@ -8,6 +8,8 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
 ## 2026-12-16 · Hyprland guest testing
 
+See the [agent handoff](handoff/README.md) and [progress checklist](handoff/CHECKLIST.md) to see what is done and where setup ends.
+
 - [Inventory](SYSTEM-INVENTORY.md) records the public hardware summary and Ryoku settings
   writers visible from the restricted session. Native checks and
   [controlled measurements](docs/measurements.md) remain open.
