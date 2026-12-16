@@ -1,4 +1,4 @@
-# QEMU console test · Installed KVM guest
+# QEMU tests · Installed KVM guest
 
 The owner selected QEMU/KVM with Virtual Machine Manager (virt-manager)
 in place of VirtualBox. The original plan remains archived unchanged.
@@ -99,7 +99,8 @@ operator, check ip route and getent hosts nixos.org, then reboot and
 verify login again. Snapshot before the next change. In a writable copy
 inside the installed guest use sudo nixos-rebuild switch --flake .#qemu
 after a reviewed change and test the previous generation. Repeat on a
-fresh guest before marking reproducibility. No graphical components yet.
+fresh guest before marking reproducibility. The original console-only
+stage is recorded below.
 
 ## 2026-12-16 · Stock live boot passed
 
@@ -221,6 +222,66 @@ To undo the configuration change, revert the guest module and matching
 test, rebuild and reboot using the virtual display. This also restores
 the wider EFI permissions. Prefer keeping the mask when only removing
 serial access. See [recovery](security-recovery.md) for snapshot limits.
-Next boot the verified snapshot's working disk, confirm the generation
-with `readlink -f /run/current-system` and test Hyprland separately.
-Fresh-guest reproduction and the graphical benchmark remain open.
+
+## Hyprland and Foot
+
+Use the powered-off working console snapshot before changing the guest.
+The visible test used Virtual Machine Manager on the QEMU/KVM user
+session, a transient libvirt domain, local SPICE, Q35, UEFI, VirtIO
+video with 3D off, user-mode NAT, two CPUs and 4096 MiB RAM. Keep the
+display local and disable clipboard, file transfer and host shares.
+Never open the same disk in two running VMs. Shutting down a transient
+domain removes its listing. The disk still contains the installation.
+
+In the guest, use a writable copy of the reviewed source. As root:
+
+```sh
+cd /etc/aurelius
+bash tools/check-guest.sh && nixos-rebuild switch --flake .#qemu
+```
+
+Check the output for success and reboot. At the VM display, log in as
+operator on tty1 and run `exec start-hyprland`. This keeps password login
+and returns to the login prompt on exit. The serial console is for
+diagnostics. Inside Foot use `hyprctl configerrors`, `hyprctl monitors`
+and `hyprctl clients` to verify the result. For a separate serial login
+as operator use `hyprctl -i 0` with the same subcommands after confirming
+the instance with `hyprctl instances`.
+
+| Guest keys | Expected result |
+|---|---|
+| Super+Enter twice | Two tiled native Wayland Foot terminals |
+| Super+arrow | Focus the neighboring window |
+| Super+A | Toggle floating |
+| Super+H then Alt+H | Hide the window, then show the scratchpad |
+| Super+Shift+2, Super+1, Super+2 | Move to workspace 2, leave and return |
+| Super+Q | Close the focused window |
+| Super+Shift+E | Exit the session |
+
+The host can intercept Super keys. The tests sent keys directly to the
+guest through libvirt. This avoids changing Ryoku shortcuts.
+
+Generation 3 booted the locked 26.05 system. Hyprland 0.55.4 reported
+Lua configuration, DRM and a 1280×800 display at 74.994 Hz. Two Foot
+windows tiled at 619×772 each. The initial scratchpad move followed the
+window. Setting `follow = false` in home/default.nix fixed that.
+Generation 4 passed the locked check, build, switch and live reload.
+The generated Lua matched the updated binding and reported no config
+errors. The virtual keyboard verified Super+A, Super+H, Alt+H, moving
+to workspace 2, switching between workspaces and closing a terminal.
+No failed system or operator units were reported.
+
+The 4.1 GiB system closure includes uncompressed dependencies. A separate
+ISO build is needed for the [media budget](installation-media.md).
+To return to the console, select the saved console generation at boot
+(generation 2 here), or revert the desktop change and rebuild. The
+console path remains available without launching the compositor.
+
+Generation 4 also booted from disk. Login and manual launch passed.
+After reboot we repeated tiling, Super+Left focus, scratchpad hide and
+recall, and window close. Super+Shift+E had ended the earlier session.
+A scratch copy with the terminal shortcut changed failed the guest
+assertion as expected. The reboot again printed a watchdog warning.
+The guest reported iTCO_wdt inactive after boot and a ten-minute
+systemd reboot watchdog. We left those settings unchanged. The cause
+of the shutdown message remains open.

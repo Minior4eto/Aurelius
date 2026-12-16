@@ -6,7 +6,7 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
-## 2026-12-16 · Phase 1 in progress
+## 2026-12-16 · Hyprland guest testing
 
 - [Inventory](SYSTEM-INVENTORY.md) records the public hardware summary and Ryoku settings
   writers visible from the restricted session. Native checks and
@@ -29,7 +29,11 @@ The 26.11 installer was detached before booting the new disk. Both system
 closures measured 1.2 GiB. One console sample measured 396,763,136 bytes
 in use. The graphical idle limit remains 1,000,000,000 bytes.
 
-Next, start from the powered-off console snapshot and test Hyprland
-before adding Quickshell. Milestone one stays open through terminal
-shortcuts, the minimal bar, persistent height changes, three cold-boot
-memory runs and fresh-guest reproduction.
+[Hyprland and Foot](docs/qemu.md) ran in the visible
+KVM guest. At the guest display, log in as operator and run
+`exec start-hyprland`. Press Super+Enter to open a terminal. The
+[interim memory check](docs/measurements.md) covers Hyprland alone.
+
+Next, test Qt 6/QML Quickshell separately before designing the bar.
+Milestone one stays open through the minimal bar, preference persistence,
+three full desktop cold-boot measurements and fresh-guest reproduction.

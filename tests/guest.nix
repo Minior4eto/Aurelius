@@ -11,6 +11,7 @@ let
   guest = import ../hosts/qemu;
   base = import ../modules/base.nix;
   hm = (builtins.elemAt machine.modules 3).home-manager;
+  lua = hm.users.operator.xdg.configFile."hypr/hyprland.lua".text;
   release = guest.system.stateVersion;
 in
 assert builtins.attrNames outputs.nixosConfigurations == [ "qemu" ];
@@ -20,6 +21,9 @@ assert builtins.elemAt machine.modules 1 == ../modules/base.nix;
 assert builtins.elemAt machine.modules 2 == "home-manager-module";
 assert hm.useGlobalPkgs && hm.useUserPackages;
 assert hm.users.operator.home.stateVersion == release;
+assert base.programs.hyprland.enable;
+assert hm.users.operator.programs.foot.enable;
+assert builtins.replaceStrings [ ''hl.bind("SUPER + Return", hl.dsp.exec_cmd("foot"))'' ] [ "" ] lua != lua;
 assert guest.users.users.operator.isNormalUser;
 assert flake.inputs.home-manager.inputs.nixpkgs.follows == "nixpkgs";
 assert lock.nodes.home-manager.inputs.nixpkgs == [ "nixpkgs" ];
