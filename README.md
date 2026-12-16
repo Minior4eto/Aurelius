@@ -14,8 +14,10 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 - [Ownership](docs/ownership.md) and [recovery](docs/security-recovery.md)
   explain where changes belong and how to undo them.
 - [QEMU procedure](docs/qemu.md) covers the only flake output.
-  The console is the first test so graphics problems can be isolated later.
+  The stock NixOS 26.11 live installer reached a working shell under QEMU.
   No laptop installation target exists.
+
+- [Installation media](docs/installation-media.md) targets a 3–3.5 GB ISO with a 4 GB ceiling.
 
 Run `bash tests/check.sh` for offline structure and sampler checks.
 The guest target is QEMU/KVM with virt-manager. Run
@@ -24,7 +26,7 @@ emulation without an ISO or access to existing VMs.
 Nix, KVM and libvirt access were unavailable in the restricted session. Shell DNS
 could not reach GitHub. Pins have not been fetched or verified by Nix.
 Next run `bash tools/check-guest.sh` in the disposable guest
-as documented. No evaluation, installation or boot
+as documented. No Aurelius evaluation, installation or boot
 has passed yet.
 
 Milestone one stays open through console boot, previous-generation

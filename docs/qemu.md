@@ -1,4 +1,4 @@
-# QEMU console test · guest boot pending
+# QEMU console test · Aurelius boot pending
 
 The owner selected QEMU/KVM with Virtual Machine Manager (virt-manager)
 in place of VirtualBox. The original plan remains archived unchanged.
@@ -67,3 +67,17 @@ verify login again. Snapshot before the next change. In a writable copy
 inside the installed guest use sudo nixos-rebuild switch --flake .#qemu
 after a reviewed change and test the previous generation. Repeat on a
 fresh guest before marking reproducibility. No graphical components yet.
+
+## 2026-12-16 · Stock live boot passed
+
+The [reference ISO](installation-media.md) booted read-only under QEMU
+11.1.4 with TCG software emulation, Q35, UEFI, 2 CPUs, 4096 MiB RAM,
+VirtIO VGA at 1280×800 and no network or shares. At the live shell,
+systemd-detect-virt returned qemu, lsblk showed the optical installer
+and a blank 40 GiB VirtIO disk, and nix --version reported 2.35.6.
+The temporary VM was stopped without partitioning or installing.
+
+This verifies the stock 26.11 live environment only. The project still
+pins 26.05. Before installing, verify the ISO against the publisher's
+checksum. The isolated session could not fetch the pinned inputs.
+Guest networking, KVM, the Aurelius build and installed boot remain open.

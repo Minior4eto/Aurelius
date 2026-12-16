@@ -40,3 +40,7 @@ GitHub issue for each distinct change. Group related implementation,
 tests and documentation together. Include the commit link, what changed,
 why, checks performed, open work and how to undo it. Verify the commit
 and issue links and report any publication failures to the owner.
+
+For the future installer, aim for 3–3.5 decimal GB total and keep the
+ISO within 4 GB. See docs/installation-media.md. Keep the graphical idle
+RAM limit and installed disk size separate from the media budget.
