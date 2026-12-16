@@ -9,7 +9,12 @@ let
   };
   machine = outputs.nixosConfigurations.qemu;
   guest = import ../hosts/qemu;
-  base = import ../modules/base.nix;
+  base = import ../modules/base.nix {
+    pkgs = {
+      python3 = "python3";
+      writeShellScriptBin = name: text: { inherit name text; };
+    };
+  };
   hm = (builtins.elemAt machine.modules 3).home-manager;
   lua = hm.users.operator.xdg.configFile."hypr/hyprland.lua".text;
   release = guest.system.stateVersion;
@@ -22,7 +27,16 @@ assert builtins.elemAt machine.modules 2 == "home-manager-module";
 assert hm.useGlobalPkgs && hm.useUserPackages;
 assert hm.users.operator.home.stateVersion == release;
 assert base.programs.hyprland.enable;
+assert base.services.pipewire.enable && base.services.pipewire.pulse.enable;
+assert base.services.upower.enable;
+assert base.security.pam.services ? swaylock;
+assert (builtins.head base.environment.systemPackages).name == "aurelius-settings";
+assert hm.users.operator.programs.swaylock.enable;
 assert hm.users.operator.programs.foot.enable;
+assert hm.users.operator.programs.quickshell.activeConfig == "aurelius";
+assert hm.users.operator.programs.quickshell.configs.aurelius == ../desktop/quickshell;
+assert hm.users.operator.programs.quickshell.systemd.target == "aurelius-session.target";
+assert hm.users.operator.systemd.user.services.quickshell.Unit.PartOf == [ "aurelius-session.target" ];
 assert builtins.replaceStrings [ ''hl.bind("SUPER + Return", hl.dsp.exec_cmd("foot"))'' ] [ "" ] lua != lua;
 assert guest.users.users.operator.isNormalUser;
 assert flake.inputs.home-manager.inputs.nixpkgs.follows == "nixpkgs";

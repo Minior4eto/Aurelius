@@ -15,16 +15,21 @@
 
 ## Next agent · setup before design
 
-- [ ] Verify generation 4 or identify a newer working generation. Save a powered-off snapshot before major changes. The existing snapshots cover the console stage.
-- [ ] Check the recurring shutdown watchdog warning without disabling safeguards. Record whether reboot finishes and note any unresolved cause. Keep llvmpipe and DRI2 findings scoped to the guest.
-- [ ] Add pinned Qt 6/QML Quickshell support via Home Manager. Test a minimal nonvisual QML configuration in Hyprland. Verify launch, reload, logout, login, reboot and offline startup with one running instance.
-- [ ] Measure the incremental memory cost of Quickshell before adding other services. Keep the baseline comparable and record the renderer.
-- [ ] Prepare normal audio and session locking. Verify authentication, network and audio status, and that absent battery hardware is handled gracefully. Keep hardware claims separate.
-- [ ] Prepare the shared preference writer and tests per [ownership](../docs/ownership.md). Validate schema and range, serialize writes, replace atomically and preserve the last valid file on error. Keep mutable preferences outside Home Manager.
-- [ ] Test 34 → 32 → 34 and invalid input at the storage layer. Leave visible bar behavior for the design stage.
-- [ ] Verify all new files reach the guest. If adding separate QML or module files, extend the explicit list in [source-iso.sh](../tools/source-iso.sh) and update its docs and tests.
-- [ ] Run `bash tests/check.sh` in the checkout and `bash tools/check-guest.sh` inside the guest. Rebuild and boot. Record exact checks, failures, next command and undo in README and the relevant docs.
-- [ ] Follow the [public workflow](../AGENTS.md). Compare remote main, publish only reviewed changes through the connector when histories differ, verify links and open a fresh issue per distinct change. Never push private history.
+- [x] Verify generation 4 or identify a newer working generation. Save a powered-off snapshot before major changes. The existing snapshots cover the console stage.
+- [x] Check the recurring shutdown watchdog warning without disabling safeguards. Record whether reboot finishes and note any unresolved cause. Keep llvmpipe and DRI2 findings scoped to the guest.
+- [x] Add pinned Qt 6/QML Quickshell support via Home Manager. Test a minimal nonvisual QML configuration in Hyprland. Verify launch, reload, logout, login, reboot and offline startup with one running instance.
+- [x] Measure the incremental memory cost of Quickshell before adding other services. Keep the baseline comparable and record the renderer.
+- [x] Prepare normal audio and session locking. Verify authentication, network and audio status, and that absent battery hardware is handled gracefully. Keep hardware claims separate.
+- [x] Prepare the shared preference writer and tests per [ownership](../docs/ownership.md). Validate schema and range, serialize writes, replace atomically and preserve the last valid file on error. Keep mutable preferences outside Home Manager.
+- [x] Test 34 → 32 → 34 and invalid input at the storage layer. Leave visible bar behavior for the design stage.
+- [x] Verify all new files reach the guest. If adding separate QML or module files, extend the explicit list in [source-iso.sh](../tools/source-iso.sh) and update its docs and tests.
+- [x] Run `bash tests/check.sh` in the checkout and `bash tools/check-guest.sh` inside the guest. Rebuild and boot. Record exact checks, failures, next command and undo in README and the relevant docs.
+- [x] Follow the [public workflow](../AGENTS.md). Compare remote main, publish only reviewed changes through the connector when histories differ, verify links and open a fresh issue per distinct change. Never push private history.
+
+Results are in [QEMU](../docs/qemu.md) and [measurements](../docs/measurements.md).
+Still open: the shutdown watchdog cause is unproven, the GTK desktop portal
+showed as failed once after the first logout and was not seen again, and
+there is no network status service beyond DHCP.
 
 **Hand back here.** Leave a working visible guest, a recovery point,
 measurements and any blockers. Keep visual choices open.

@@ -36,6 +36,10 @@ KVM guest. At the guest display, log in as operator and run
 `exec start-hyprland`. Press Super+Enter to open a terminal. The
 [interim memory check](docs/measurements.md) covers Hyprland alone.
 
-Next, test Qt 6/QML Quickshell separately before designing the bar.
-Milestone one stays open through the minimal bar, preference persistence,
-three full desktop cold-boot measurements and fresh-guest reproduction.
+The setup desktop now runs a [Quickshell session](docs/qemu.md) with no
+visible windows, audio, a stock lock screen (Super+L) and the
+[`aurelius-settings`](docs/ownership.md) command. Three cold boots peaked
+at [716,152,832 bytes](docs/measurements.md). Next is design, starting
+with the owner's screenshots. Milestone one stays open through the minimal
+bar, visible preference behaviour, repeat measurements and fresh-guest
+reproduction.

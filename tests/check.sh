@@ -21,4 +21,5 @@ for f in [*Path('.').glob('*.md'), *Path('docs').glob('*.md')]:
         assert link.startswith('https://') or (f.parent/link).exists(), link
 print('Offline checks passed. Nix evaluation and boot are separate.')
 PY
+python3 -B -m unittest discover -s tests -p 'test_*.py'
 bash tests/media-size.sh

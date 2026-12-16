@@ -42,7 +42,7 @@ validation fails, investigate and review a new lock in the guest.
 ## Offline configuration checks
 
 From the repository root, run `bash tools/source-iso.sh` with Git, tar
-and xorriso installed. It creates aurelius-source.iso using eight committed
+and xorriso installed. It creates aurelius-source.iso using ten committed
 files only. It refuses to overwrite an existing image. For a new revision
 pass a fresh filename such as `bash tools/source-iso.sh source-v2.iso`.
 This optional data disc carries source files only. It is not bootable.
@@ -285,3 +285,32 @@ assertion as expected. The reboot again printed a watchdog warning.
 The guest reported iTCO_wdt inactive after boot and a ten-minute
 systemd reboot watchdog. We left those settings unchanged. The cause
 of the shutdown message remains open.
+
+## 2026-12-16 · Quickshell, audio and lock
+
+Generation 6 passed the locked check, build and switch. The guest XML
+gained an ich9 virtual sound card with no host audio output. With the
+guest network link down, a cold boot and Hyprland login showed one
+Quickshell instance that answered `ping`, and PipeWire listed a sink and
+source. Restarting the service left one instance. Super+Shift+E stopped
+it, and the next login started exactly one. Super+L showed the stock
+swaylock screen. A wrong password kept it locked and the right one
+unlocked it. UPower reported no battery without errors.
+
+Run the ping inside the session. From another shell also set
+XDG_RUNTIME_DIR and WAYLAND_DISPLAY, or no instance is found.
+
+```sh
+quickshell ipc -c aurelius call aurelius ping
+```
+
+swaylock is wrapped, so look for it with `pgrep -f bin/swaylock`.
+This guest keeps no EFI variables across power-off. Use
+`bootctl set-oneshot` followed by a guest reboot, never a shutdown.
+
+Shutdown prints `watchdog0: watchdog did not stop!` and the reboot then
+completes. systemd keeping the iTCO watchdog armed during reboot is the
+likely reason, not yet proven. The watchdog settings are unchanged.
+
+To undo, revert the commit and rebuild, or boot generation 4. Powered-off
+snapshot `setup-gen6` was taken after the build and before these tests.

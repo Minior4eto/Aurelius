@@ -8,7 +8,8 @@ output=${1:-aurelius-source.iso}
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 files=(flake.nix flake.lock hosts/qemu/default.nix home/default.nix modules/base.nix
-       tests/guest.sh tests/guest.nix tools/check-guest.sh)
+       tests/guest.sh tests/guest.nix tools/check-guest.sh
+       desktop/quickshell/shell.qml tools/settings.py)
 git diff --quiet HEAD -- "${files[@]}" || { echo 'Commit build inputs first' >&2; exit 1; }
 mkdir "$scratch/files"
 git archive HEAD -- "${files[@]}" | tar -xf - -C "$scratch/files"

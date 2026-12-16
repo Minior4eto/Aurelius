@@ -7,6 +7,13 @@ Quickshell session. **Stop before visual design.** The owner wants
 to return to the original assistant for the bar, layout, theme and
 motion. Use the [checklist](CHECKLIST.md) to track the work.
 
+## Update: setup finished
+
+The [setup checklist](CHECKLIST.md) is done. The guest runs generation 6.
+Powered-off snapshot `setup-gen6` is the recovery point. The libvirt
+domain is now persistent. The text below describes the earlier state.
+Next is design with the owner.
+
 ## Where we left off
 
 The [tested build](https://github.com/Minior4eto/Aurelius/commit/ff65b151926915740c5d2823d351038fb800248b)
