@@ -38,6 +38,39 @@ for Home Manager. These were transcribed offline from web results.
 Verify upstream revision provenance and hashes before installation. If
 validation fails, investigate and review a new lock in the guest.
 
+## Offline configuration checks
+
+From the repository root, run `bash tools/source-iso.sh` with Git, tar
+and xorriso installed. It creates aurelius-source.iso using eight committed
+files only. It refuses to overwrite an existing image. For a new revision
+pass a fresh filename such as `bash tools/source-iso.sh source-v2.iso`.
+This optional data disc carries source files only. It is not bootable.
+
+Attach it read-only as a second CD in the disposable guest. Boot the
+NixOS installer and use a separate mount point so /mnt stays available
+for the installation target. Run inside the guest:
+
+```sh
+sudo mkdir -p /run/aurelius-src
+sudo mount -o ro /dev/disk/by-label/AURELIUS_SRC /run/aurelius-src
+cd /run/aurelius-src
+bash tests/guest.sh
+```
+
+With networking, run `bash tools/check-guest.sh` there to repeat the
+local checks and continue through the locked flake check and build.
+Keep the source mounted while using it. Afterwards change to your home
+directory, run `sudo umount /run/aurelius-src` and eject the data disc.
+
+On 2026-12-16 Nix 2.35.6 parsed all five Nix files in the live QEMU guest.
+The test captures the arguments passed to nixosSystem with stand-ins
+for external inputs. It checked the local guest, account, Home Manager
+wiring, boot, disk labels and network policy. A scratch copy missing
+the firewall enable setting failed as expected. Actual NixOS module
+validation remains open. The flake check stopped fetching locked nixpkgs
+because the disconnected guest could not resolve github.com. No build
+or disk preparation ran. The source disc can be discarded after ejection.
+
 ## Later installation inside the guest only
 
 After approval for disk preparation, confirm systemd-detect-virt reports

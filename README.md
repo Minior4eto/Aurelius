@@ -23,11 +23,10 @@ Run `bash tests/check.sh` for offline structure and sampler checks.
 The guest target is QEMU/KVM with virt-manager. Run
 `bash tests/qemu-smoke.sh` to check the virtual hardware in software
 emulation without an ISO or access to existing VMs.
-Nix, KVM and libvirt access were unavailable in the restricted session. Shell DNS
-could not reach GitHub. Pins have not been fetched or verified by Nix.
-Next run `bash tools/check-guest.sh` in the disposable guest
-as documented. No Aurelius evaluation, installation or boot
-has passed yet.
+The live guest passed the [offline configuration checks](docs/qemu.md).
+The full flake check stopped at the nixpkgs download. No Aurelius system
+has been built or installed. Next run `bash tools/check-guest.sh` inside
+a networked QEMU guest with access to GitHub and the Nix binary cache.
 
 Milestone one stays open through console boot, previous-generation
 recovery, Hyprland, terminal shortcut, minimal Quickshell bar, persistent

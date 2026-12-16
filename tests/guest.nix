@@ -1,0 +1,37 @@
+# Evaluate the local configuration without downloading or emulating nixpkgs.
+# Capture the arguments to nixosSystem before the NixOS module system runs.
+let
+  flake = import ../flake.nix;
+  lock = builtins.fromJSON (builtins.readFile ../flake.lock);
+  outputs = flake.outputs {
+    nixpkgs.lib.nixosSystem = args: args;
+    home-manager.nixosModules.home-manager = "home-manager-module";
+  };
+  machine = outputs.nixosConfigurations.qemu;
+  guest = import ../hosts/qemu;
+  base = import ../modules/base.nix;
+  hm = (builtins.elemAt machine.modules 3).home-manager;
+  release = guest.system.stateVersion;
+in
+assert builtins.attrNames outputs.nixosConfigurations == [ "qemu" ];
+assert machine.system == "x86_64-linux";
+assert builtins.elemAt machine.modules 0 == ../hosts/qemu;
+assert builtins.elemAt machine.modules 1 == ../modules/base.nix;
+assert builtins.elemAt machine.modules 2 == "home-manager-module";
+assert hm.useGlobalPkgs && hm.useUserPackages;
+assert hm.users.operator.home.stateVersion == release;
+assert guest.users.users.operator.isNormalUser;
+assert flake.inputs.home-manager.inputs.nixpkgs.follows == "nixpkgs";
+assert lock.nodes.home-manager.inputs.nixpkgs == [ "nixpkgs" ];
+assert lock.nodes.nixpkgs.original.ref == "nixos-26.05";
+assert lock.nodes.home-manager.original.ref == "release-26.05";
+assert guest.boot.loader.systemd-boot.enable;
+assert !guest.boot.loader.efi.canTouchEfiVariables;
+assert guest.services.qemuGuest.enable;
+assert builtins.elem "virtio_blk" guest.boot.initrd.availableKernelModules;
+assert builtins.attrNames guest.fileSystems == [ "/" "/boot" ];
+assert guest.fileSystems."/" == { device = "/dev/disk/by-label/AUR_ROOT"; fsType = "ext4"; };
+assert guest.fileSystems."/boot" == { device = "/dev/disk/by-label/AUR_EFI"; fsType = "vfat"; };
+assert base.networking.firewall.enable && !base.services.openssh.enable;
+assert base.networking.useDHCP;
+builtins.deepSeq machine "Aurelius local configuration passed"
