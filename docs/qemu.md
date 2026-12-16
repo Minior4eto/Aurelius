@@ -20,7 +20,7 @@ Never boot the laptop from this ISO.
    commit inside the guest. Keep the host home directory private.
 
 Run `bash tools/check-guest.sh` from the guest copy. It requires x86_64,
-EFI and QEMU or KVM and only builds the system. The equivalent commands
+EFI and QEMU or KVM and only builds the system. The core commands
 are below. If the live installer runs short of temporary store space,
 use a dedicated NixOS build guest with persistent storage.
 
@@ -28,7 +28,8 @@ use a dedicated NixOS build guest with persistent storage.
 export NIX_CONFIG='experimental-features = nix-command flakes'
 nix flake check --no-update-lock-file
 nix build --no-update-lock-file .#nixosConfigurations.qemu.config.system.build.toplevel
-test -x result/init
+test -x result/init && test -s result/kernel && test -s result/initrd
+nix path-info -Sh ./result
 ```
 
 Stop on any error. The initial lock uses the
@@ -66,8 +67,7 @@ On 2026-12-16 Nix 2.35.6 parsed all five Nix files in the live QEMU guest.
 The test captures the arguments passed to nixosSystem with stand-ins
 for external inputs. It checked the local guest, account, Home Manager
 wiring, boot, disk labels and network policy. A scratch copy missing
-the firewall enable setting failed as expected. Actual NixOS module
-validation remains open. The flake check stopped fetching locked nixpkgs
+the firewall enable setting failed as expected. In that offline run the flake check stopped fetching locked nixpkgs
 because the disconnected guest could not resolve github.com. No build
 or disk preparation ran. The source disc can be discarded after ejection.
 
@@ -111,6 +111,43 @@ and a blank 40 GiB VirtIO disk, and nix --version reported 2.35.6.
 The temporary VM was stopped without partitioning or installing.
 
 This verifies the stock 26.11 live environment only. The project still
-pins 26.05. Before installing, verify the ISO against the publisher's
-checksum. The isolated session could not fetch the pinned inputs.
-Guest networking, KVM, the Aurelius build and installed boot remain open.
+pins 26.05.
+## 2026-12-16 · First locked build passed
+
+The installer SHA-256 matched the [published digest](installation-media.md).
+With one-time permission outside the restricted sandbox, the host could
+access KVM, GitHub and the Nix cache. Read-only libvirt 12.10.0 reported
+QEMU 11.1.4. This run used standalone QEMU/KVM, Q35, UEFI, 2 CPUs,
+4096 MiB, VirtIO VGA, serial console and user-mode NAT without forwarding.
+The kernel and initrd came from the verified installer. Both optical
+discs were read-only. The sole disk was a new blank 40 GiB VirtIO disk.
+No graphical renderer or desktop memory measurement was taken.
+
+Inside the live guest, HTTPS reached GitHub and the Nix cache. GitHub
+comparisons showed both locked commits were ancestors of the respective
+26.05 release branches. Running `nix hash path` on each input reported
+by `nix flake archive --no-update-lock-file --json` matched both hashes
+in flake.lock. No pin changes were needed.
+
+The dry run estimated 512.2 MiB to fetch and 1.3 GiB unpacked. During
+the build the temporary store approached its 2 GiB limit. In this live
+guest only, after confirming /nix/.rw-store was tmpfs, we ran
+`mount -o remount,size=2400M /nix/.rw-store` as root. Powering off
+discards that limit and the temporary build.
+
+`bash tools/check-guest.sh` passed the local assertions, locked flake
+check and full build. The script now checks the executable init and
+both boot images because a missing kernel or initrd prevents startup.
+The updated script also passed in a writable guest copy. Revert the
+script change to restore the previous init-only check.
+
+The result was `qwp402gg38wqhnic5ybjrvssmzp51rz6-nixos-system-aurelius-vm-26.05.20261116.f684076`
+under /nix/store. Its 1.2 GiB closure includes dependencies. It measures
+neither ISO size nor idle RAM. Recursive content verification with
+`nix store verify --recursive --no-trust "$sys"` on the result path
+passed for 626 paths. This checks stored contents separately from trust.
+Repeating the build with `--offline` reused the same output.
+
+Next run `lsblk -bo NAME,TYPE,SIZE,FSTYPE,LABEL` in the guest and follow
+the installation section after disk approval. Installed boot, login,
+networking after installation, reboot and rollback still need evidence.

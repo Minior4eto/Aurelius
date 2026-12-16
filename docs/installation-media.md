@@ -21,7 +21,7 @@ The stock NixOS Minimal 26.11.2683.1a164748c5d5 x86_64 ISO measured
 compression and which installation dependencies ship offline. No Aurelius
 ISO has been built. The stock media is only a comparison point.
 
-Local SHA-256 for comparison with the publisher, still unverified:
+The local SHA-256 matched the [publisher checksum](https://releases.nixos.org/nixos/26.11/nixos-26.11.2683.1a164748c5d5/nixos-minimal-26.11.2683.1a164748c5d5-x86_64-linux.iso.sha256) on 2026-12-16.
 
 ```
 166135d9f23be2d40d6485a9e982b70f93c5e1b9b7e343122c276a4bbf2c723a

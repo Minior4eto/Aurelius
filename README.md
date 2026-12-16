@@ -23,10 +23,11 @@ Run `bash tests/check.sh` for offline structure and sampler checks.
 The guest target is QEMU/KVM with virt-manager. Run
 `bash tests/qemu-smoke.sh` to check the virtual hardware in software
 emulation without an ISO or access to existing VMs.
-The live guest passed the [offline configuration checks](docs/qemu.md).
-The full flake check stopped at the nixpkgs download. No Aurelius system
-has been built or installed. Next run `bash tools/check-guest.sh` inside
-a networked QEMU guest with access to GitHub and the Nix binary cache.
+The [first locked console build](docs/qemu.md) passed under KVM in the
+checksum-verified 26.11 live installer. The 26.05 system and dependencies
+measured 1.2 GiB. Installed boot, login and recovery remain open.
+Next, follow the guest-only disk approval and installation steps in
+[the QEMU procedure](docs/qemu.md).
 
 Milestone one stays open through console boot, previous-generation
 recovery, Hyprland, terminal shortcut, minimal Quickshell bar, persistent
