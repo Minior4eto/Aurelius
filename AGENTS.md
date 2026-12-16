@@ -6,7 +6,10 @@ preserve other work. Do not install on Ryoku, change its settings, firmware or d
 agent privileges or touch existing VMs. Obtain explicit owner approval for
 live-host changes or destructive work. Verify the machine and disk first.
 
-Develop and test in a dedicated VirtualBox guest only. Use disposable
+The owner replaced VirtualBox throughout Aurelius.md with QEMU/KVM
+and Virtual Machine Manager (virt-manager via libvirt) on 2026-12-16.
+Keep the original handoff intact. Develop and test in a dedicated QEMU
+guest only. Use disposable
 virtual storage, no raw disks. Keep physical hardware definitions out of
 the guest. Preserve stable locked NixOS with integrated Home Manager,
 Hyprland and Qt 6/QML Quickshell. Follow docs/ownership.md. Never put

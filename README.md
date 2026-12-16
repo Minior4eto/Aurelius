@@ -13,15 +13,18 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
   [controlled measurements](docs/measurements.md) remain open.
 - [Ownership](docs/ownership.md) and [recovery](docs/security-recovery.md)
   explain where changes belong and how to undo them.
-- [VirtualBox procedure](docs/virtualbox.md) covers the only flake output.
+- [QEMU procedure](docs/qemu.md) covers the only flake output.
   The console is the first test so graphics problems can be isolated later.
   No laptop installation target exists.
 
 Run `bash tests/check.sh` for offline structure and sampler checks.
-Nix, /nix and VBoxManage were absent in the initial session. Shell DNS
+The guest target is QEMU/KVM with virt-manager. Run
+`bash tests/qemu-smoke.sh` to check the virtual hardware in software
+emulation without an ISO or access to existing VMs.
+Nix, KVM and libvirt access were unavailable in the restricted session. Shell DNS
 could not reach GitHub. Pins have not been fetched or verified by Nix.
-Next run `nix flake check --no-update-lock-file` in the disposable guest
-as documented, then build the system. No evaluation, installation or boot
+Next run `bash tools/check-guest.sh` in the disposable guest
+as documented. No evaluation, installation or boot
 has passed yet.
 
 Milestone one stays open through console boot, previous-generation

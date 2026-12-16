@@ -3,10 +3,10 @@
 | Choice | Authoritative location | Test and undo |
 |---|---|---|
 | Release and dependencies | flake.nix selects branches, flake.lock fixes exact versions. Home Manager shares nixpkgs. | Check and build in the guest. Revert the dependency commit to restore both. |
-| Guest boot, disk labels, account | hosts/virtualbox/default.nix | Boot the disposable guest and test login. Restore the snapshot if boot fails. |
+| Guest boot, disk labels, account | hosts/qemu/default.nix | Boot the disposable guest and test login. Restore the snapshot if boot fails. |
 | System policy | modules/base.nix | Check DHCP, firewall and absence of SSH after reboot. Select the previous generation to undo. |
 | User environment | home/default.nix via Home Manager | Verify after login. Revert source and rebuild. Hyprland will live here. |
-| Future laptop | hosts/g16/ reserved | No output until hardware is verified. Never import into VirtualBox. |
+| Future laptop | hosts/g16/ reserved | No output until hardware is verified. Never import into QEMU. |
 | Future desktop | desktop/ for Qt 6/QML components and defaults | Test in the VM with the procedure below. |
 
 ## Mutable settings design

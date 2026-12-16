@@ -1,5 +1,5 @@
 {
-  description = "Aurelius • disposable VirtualBox console";
+  description = "Aurelius • disposable QEMU console";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     home-manager = {
@@ -8,10 +8,10 @@
     };
   };
   outputs = { nixpkgs, home-manager, ... }: {
-    nixosConfigurations.virtualbox = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.qemu = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
-        ./hosts/virtualbox
+        ./hosts/qemu
         ./modules/base.nix
         home-manager.nixosModules.home-manager
         {

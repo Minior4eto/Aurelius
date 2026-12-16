@@ -1,7 +1,7 @@
 {
   networking.hostName = "aurelius-vm";
-  virtualisation.virtualbox.guest.enable = true;
-  boot.initrd.availableKernelModules = [ "ahci" "sd_mod" "sr_mod" "usbhid" "xhci_pci" ];
+  services.qemuGuest.enable = true;
+  boot.initrd.availableKernelModules = [ "virtio_pci" "virtio_blk" "virtio_scsi" "ahci" "sd_mod" "sr_mod" "usbhid" "xhci_pci" ];
   boot.loader.systemd-boot.enable = true;
   boot.loader.timeout = 5;
   boot.loader.efi.canTouchEfiVariables = false;
