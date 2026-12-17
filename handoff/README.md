@@ -7,12 +7,34 @@ Quickshell session. **Stop before visual design.** The owner wants
 to return to the original assistant for the bar, layout, theme and
 motion. Use the [checklist](CHECKLIST.md) to track the work.
 
-## Update: setup finished
+## Update: setup finished, VM shut down
 
-The [setup checklist](CHECKLIST.md) is done. The guest runs generation 6.
-Powered-off snapshot `setup-gen6` is the recovery point. The libvirt
-domain is now persistent. The text below describes the earlier state.
-Next is design with the owner.
+The [setup checklist](CHECKLIST.md) is done. **Next is design with the
+owner.** The guest is powered off. Generation 6 is the default and
+powered-off snapshot `end-setup-gen6` is the recovery point.
+
+Start it and open its screen on the host:
+
+```sh
+virsh -c qemu:///session start Aurelius-Console
+virt-manager --connect qemu:///session --show-domain-console Aurelius-Console
+```
+
+Log in as operator and run `exec start-hyprland`. Super+Enter opens a
+terminal and Super+L locks. Ask for the owner's bar screenshots before
+deciding layout, style or motion. A bar that controls Wi-Fi will also need
+a network service. Open items are listed in the checklist.
+
+### What changed in the last session
+
+Before the connection dropped: the Quickshell config and Home Manager
+wiring, the settings writer with its tests, and a first build (generation
+5). None of it was committed then.
+
+After resuming: audio, UPower, swaylock and the settings command
+(generation 6), lifecycle and persistence checks, three cold-boot memory
+readings, an internet check, docs, and issues 12 to 14. The libvirt domain
+became persistent and gained a virtual sound card.
 
 ## Where we left off
 
