@@ -6,16 +6,19 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
-## 2026-12-17 · Appearance preview
+## 2026-12-17 · Native Quickshell desktop in KVM
 
-In the Aurelius guest, run `bash tools/preview.sh` from the reviewed
-checkout. Open the gear to try two gradient landscapes, adjust bar height
-and lock an accent. Switch among five layouts, hide modules and arrange
-the four preview dock actions. Click the clock for a calendar. Click a live RAM,
-storage or volume reading to open Modules and drag rows across the clock.
-Appearance offers three dock sizes. [Preview instructions and results](docs/preview.md)
-cover the isolated settings, keyboard controls, stop and undo commands.
-The installed session remains windowless. Milestone one stays open.
+Log in as operator on tty1 and run `exec start-hyprland`. Home Manager
+starts the [desktop](docs/qemu.md) with the session. Super+Enter opens
+Foot below the bar. The wallpaper, bar, dock and settings use separate
+Wayland layers. Click the gear to change scene, layout, height, glass
+opacity and corners. Click a reading to move modules across the clock.
+Save applies to the guest. Escape cancels a focused edit.
+
+Use [aurelius-settings](docs/ownership.md) for the same preferences.
+The [windowed preview](docs/preview.md) remains available for isolated
+experiments. Milestone one stays open pending fresh-guest reproduction
+and three cold boots measuring the native desktop.
 
 ## 2026-12-16 · Hyprland guest testing
 
@@ -47,9 +50,6 @@ KVM guest. At the guest display, log in as operator and run
 `exec start-hyprland`. Press Super+Enter to open a terminal. The
 [interim memory check](docs/measurements.md) covers Hyprland alone.
 
-The setup desktop now runs a [Quickshell session](docs/qemu.md) with no
-visible windows, audio, a stock lock screen (Super+L) and the
-[`aurelius-settings`](docs/ownership.md) command. Three cold boots peaked
-at [716,152,832 bytes](docs/measurements.md). Milestone one stays open through the minimal
-bar, visible preference behaviour, repeat measurements and fresh-guest
-reproduction.
+Generation 6 included a windowless Quickshell service, audio and
+Super+L. Its [716,152,832 byte peak](docs/measurements.md) predates the
+visible shell. Measure the new desktop separately.

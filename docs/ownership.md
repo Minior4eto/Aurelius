@@ -5,12 +5,12 @@
 | Release and dependencies | flake.nix selects branches, flake.lock fixes exact versions. Home Manager shares nixpkgs. | Check and build in the guest. Revert the dependency commit to restore both. |
 | Guest boot, serial console, EFI permissions, disk labels, account | hosts/qemu/default.nix | Boot the disposable guest, test login and check that /boot has mode 0700. Restore the snapshot if boot fails. |
 | Audio, battery service, lock password check, settings command | modules/base.nix | Run wpctl status, upower -e and aurelius-settings show. Revert and rebuild. |
-| Quickshell and screen lock | home/default.nix, QML in desktop/quickshell/ | Call quickshell ipc -c aurelius call aurelius ping, expect aurelius-setup. Press Super+L. Revert and rebuild. |
+| Quickshell and screen lock | home/default.nix, QML in desktop/quickshell/ | Call quickshell ipc -c aurelius call aurelius ping, expect aurelius-desktop. Press Super+L. Revert and rebuild. |
 | Saved preferences | aurelius-settings only (tools/settings.py) | Set bar.height 32 then 34. Use undo for the last save. |
 | System policy and Hyprland installation | modules/base.nix | Check start-hyprland, DHCP, firewall and absence of SSH after reboot. Select the previous generation to undo. |
 | Hyprland layout, keybindings and Foot | home/default.nix via Home Manager | Run hyprctl configerrors and press Super+Enter. Revert source and rebuild. |
 | Future laptop | hosts/g16/ reserved | No output until hardware is verified. Never import into QEMU. |
-| Future desktop | desktop/ for Qt 6/QML components and defaults | Test in the VM with the procedure below. |
+| Layer placement and input | desktop/quickshell/Desktop.qml owns surfaces. Bar.qml and Dock.qml own their contents. | Run bash tests/desktop.sh in the guest. Restore the prior generation to undo. |
 
 Home Manager generates ~/.config/hypr/hyprland.lua. Edit the Lua block
 in home/default.nix, rebuild in the guest and run `hyprctl reload` in
@@ -25,10 +25,28 @@ The preview wrapper redirects XDG_CONFIG_HOME to a separate private
 development root. Home Manager never writes either settings file.
 A draft overrides saved values only until Save or Cancel.
 
-Generation 6 still runs the original command using preferences.json.
+Generation 6 ran the original command using preferences.json.
 Its height survived a rebuild and reboot. When the new writer first
 runs in a root containing only legacy preferences, it imports the
 validated height and leaves the original as a backup. Once config.json
 exists the new writer ignores preferences.json. After rollback, the
 old command sees the old height. Reapply later changes explicitly.
 Do not mix the two writers in the same root.
+
+
+The installed desktop uses the system command. Open the gear and use
+Save, or run these in a guest terminal.
+
+```sh
+aurelius-settings show
+aurelius-settings set bar.opacity 89
+aurelius-settings set bar.radius 10
+aurelius-settings undo
+```
+
+Opacity accepts 75–100 percent and affects the bar and dock. The editor
+keeps a denser background for legibility. Bar corners accept 0–32 logical
+pixels, capped visually at half the height. Full width uses square corners.
+Defaults are 94 and 16. Undo swaps the last two saved states, one edit
+at a time. Home Manager installs the QML directory. Never edit its
+generated symlink or copy the preview cache over an existing config.

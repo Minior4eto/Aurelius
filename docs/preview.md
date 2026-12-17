@@ -1,12 +1,16 @@
 # Appearance preview · 17 December 2026
 
+The optional desktop/preview.qml entry uses the same components in a
+window. The installed shell starts independently. Close the preview
+before checking native layers or measuring idle memory.
+
 Run in the dedicated Aurelius KVM guest under Hyprland. The test copy
-is in ~/studio. For another guest use the same commands from a checkout
+for the layered shell is in ~/native-session. For another guest use the same commands from a checkout
 with Quickshell and Python 3 or the generation 6 settings wrapper.
 No rebuild, shortcuts outside the window or autostart changes are needed.
 
 ```sh
-cd ~/studio
+cd ~/native-session
 bash tools/preview.sh
 ```
 
@@ -47,7 +51,7 @@ same root for any corresponding CLI edits.
   in #RRGGBB. The CLI accepts auto to remove the lock. A file lock
   serializes normal writers. GUI Save checks a content hash before
   replacing the file. previous.json holds one private undo snapshot.
-- desktop/preview/shell.qml watches the file, debounces writes and
+- desktop/quickshell/Desktop.qml watches the file, debounces writes and
   keeps the running scene on validation errors. Repair malformed input
   directly and save again. Cancel stale drafts after outside edits.
   External editors bypass the lock and undo history. An invalid file
@@ -133,7 +137,7 @@ fresh preview root with the earlier writer because it rejects new fields.
 ## Modules and live readings · 17 December 2026
 
 Click a reading, the overflow dots or the gear and Modules. In
-desktop/preview/Modules.qml, drag a row above the clock to put it on
+desktop/quickshell/Modules.qml, drag a row above the clock to put it on
 the left or below for the right. Toggle rows independently. The clock
 stays anchored and its button switches the date. Save persists the order
 through tools/settings.py. Escape cancels. The preview keeps the chosen
@@ -141,7 +145,7 @@ order when space runs out and exposes hidden readings in Modules.
 The Appearance tab also changes icon size in Dock.qml.
 
 ```sh
-cd ~/studio
+cd ~/native-session
 bash tools/preview.sh get bar.order
 bash tools/preview.sh set bar.order agents,clock,scene,disk,ram,volume,power
 bash tools/preview.sh undo

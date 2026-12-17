@@ -12,7 +12,7 @@ fi
 export AURELIUS_PYTHON
 case "${1:-start}" in
     start) "$AURELIUS_PYTHON" -I "$AURELIUS_WRITER" state >/dev/null || true
-           exec quickshell -n -p "$PWD/desktop/preview" ;;
-    stop) exec quickshell kill -p "$PWD/desktop/preview" ;;
+           exec quickshell -n -p "$PWD/desktop/preview.qml" ;;
+    stop) exec quickshell kill -p "$PWD/desktop/preview.qml" ;;
     *) exec "$AURELIUS_PYTHON" -I "$AURELIUS_WRITER" "$@" ;;
 esac

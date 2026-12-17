@@ -13,14 +13,16 @@ MouseArea {
     readonly property string mode: shell.draft?.dock.visibility ?? "off"
     readonly property var windows: Hyprland.focusedWorkspace?.toplevels.values ?? []
     readonly property int terminals: windows.filter(w => w.wayland?.appId === "foot" || w.lastIpcObject?.class === "foot").length
-    readonly property bool revealed: mode === "always" || (mode === "intelligent" && windows.length <= 1)
+    readonly property bool revealed: mode === "always" || (mode === "intelligent" && windows.length <= (shell.layered ? 0 : 1))
                                      || containsMouse || showTimer.running
-    visible: mode !== "off" && (!shell.editing || parent.width >= 1000)
+    readonly property Item hitArea: revealed ? dock : handle
+    visible: mode !== "off" && (shell.layered || !shell.editing || parent.width >= 1000)
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
     width: icons.width + 26
     height: extent + 42
     MouseArea {
+        id: handle
         anchors.bottom: parent.bottom
         width: parent.width; height: 18
         onEntered: showTimer.restart()
@@ -42,7 +44,7 @@ MouseArea {
         opacity: dock.revealed ? 1 : 0
         Behavior on y { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 140 } }
-        color: dock.shell.glass
+        color: dock.shell.surface
         border.color: dock.shell.edge
         Row {
             id: icons

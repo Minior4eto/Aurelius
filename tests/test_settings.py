@@ -29,6 +29,16 @@ class Settings(unittest.TestCase):
                                                 agents="off", date="off", power="off"))
             self.assertEqual(state["dock"]["visibility"], "off")
 
+    def test_surface_bounds(self):
+        for key, low, high in (("bar.opacity", 75, 100), ("bar.radius", 0, 32)):
+            for value in (low, high):
+                self.assertEqual(self.run_tool("set", key, str(value)).returncode, 0)
+            for value in (low - 1, high + 1, 2.5):
+                self.assertEqual(self.run_tool("set", key, str(value)).returncode, 1)
+            self.assertEqual(self.run_tool("get", key).stdout.strip(), str(high))
+            self.assertEqual(self.run_tool("undo").returncode, 0)
+            self.assertEqual(self.run_tool("get", key).stdout.strip(), str(low))
+
     def test_module_groups(self):
         order = "disk,agents,clock,volume,scene,ram,power"
         for key, value in (("bar.order", order), ("bar.volume", "off"), ("dock.size", "large"),

@@ -106,8 +106,9 @@ Item {
 
     component Surface: Rectangle {
         height: bar.height
-        radius: bar.x ? height/2 : 0
-        color: bar.shell.glass
+        radius: bar.x ? Math.min(height/2,bar.prefs?.radius ?? 16) : 0
+        Behavior on radius { NumberAnimation { duration: 140 } }
+        color: bar.shell.surface
         border.color: bar.shell.edge
     }
     component Caption: Text {

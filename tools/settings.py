@@ -14,12 +14,13 @@ ORDER = ("ram", "agents", "clock", "scene", "disk", "volume", "power")
 PINS = ("appearance", "terminal", "calendar", "scene")
 DEFAULTS = {
     "schemaVersion": 1,
-    "bar": {"height": 34, "layout": "floating", "agents": "on", "date": "on", "power": "on",
+    "bar": {"height": 34, "opacity": 94, "radius": 16, "layout": "floating", "agents": "on", "date": "on", "power": "on",
             "order": list(ORDER), "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
     "dock": {"visibility": "intelligent", "pins": list(PINS), "size": "medium"},
     "wallpaper": {"source": "dawn"},
     "palette": {"mode": "wallpaper", "locks": {}},
 }
+RANGES = {"bar.height": (24, 64), "bar.opacity": (75, 100), "bar.radius": (0, 32)}
 CHOICES = {
     "bar.layout": ("floating", "full", "islands", "split", "minimal"),
     **{f"bar.{key}": ("on", "off") for key in (*ORDER, "date") if key != "clock"},
@@ -47,9 +48,11 @@ def validate(data):
     if (not isinstance(pins, list) or not pins or any(pin not in PINS for pin in pins)
             or len(set(pins)) != len(pins)):
         raise ValueError("Choose one or more distinct dock actions")
-    height = data["bar"]["height"]
-    if type(height) is not int or not 24 <= height <= 64:
-        raise ValueError("Height must be an integer from 24 to 64")
+    for key, (low, high) in RANGES.items():
+        section, name = key.split(".")
+        value = data[section][name]
+        if type(value) is not int or not low <= value <= high:
+            raise ValueError(f"{key} must be an integer from {low} to {high}")
     for key, options in CHOICES.items():
         section, name = key.split(".")
         if data[section][name] not in options:
@@ -72,7 +75,7 @@ def load(path):
             data["dock"].setdefault("pins", list(PINS))
             data["dock"].setdefault("size", "medium")
         if isinstance(data.get("bar"), dict):
-            for name in (*ORDER, "date", "order"):
+            for name in (*ORDER, "date", "order", "opacity", "radius"):
                 if name == "clock":
                     continue
                 data["bar"].setdefault(name, DEFAULTS["bar"][name])
@@ -139,9 +142,9 @@ def edit(data, args, backup):
         updated[section][name] = raw.split(",")
     elif key == ACCENT:
         updated["palette"]["locks"] = {} if raw == "auto" else {"accent": raw}
-    elif key in CHOICES or key == "bar.height":
+    elif key in CHOICES or key in RANGES:
         section, name = key.split(".")
-        updated[section][name] = int(raw) if key == "bar.height" else raw
+        updated[section][name] = int(raw) if key in RANGES else raw
     else:
         raise ValueError("Unknown setting")
     return validate(updated)
@@ -164,7 +167,7 @@ def execute(args, root):
                 print(",".join(data[section][name]))
             elif key == ACCENT:
                 print(data["palette"]["locks"].get("accent", "auto"))
-            elif key in CHOICES or key == "bar.height":
+            elif key in CHOICES or key in RANGES:
                 section, name = key.split(".")
                 print(data[section][name])
             else:

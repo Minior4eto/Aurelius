@@ -3,13 +3,72 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 
-FloatingWindow {
+Scope {
     id: win
-    title: "Aurelius · Preview"
-    implicitWidth: 1280
-    implicitHeight: 800
-    color: "#10121b"
+    required property bool layered
+    readonly property bool visible: layered || preview.visible
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
+    readonly property var command: layered ? ["aurelius-settings"] :
+        [Quickshell.env("AURELIUS_PYTHON"), "-I", Quickshell.env("AURELIUS_WRITER")]
+
+    FloatingWindow {
+        id: preview
+        visible: !win.layered
+        title: "Aurelius · Preview"
+        implicitWidth: 1280
+        implicitHeight: 800
+        color: "#10121b"
+    }
+    PanelWindow {
+        id: wallpaper
+        visible: win.layered && (!!win.draft || !!win.error)
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Background
+        WlrLayershell.namespace: "aurelius-wallpaper"
+        mask: Region {}
+        color: "#10121b"
+    }
+    PanelWindow {
+        id: strip
+        visible: win.layered && !!win.draft
+        anchors { top: true; left: true; right: true }
+        implicitHeight: bar.height + bar.y
+        exclusiveZone: implicitHeight
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "aurelius-bar"
+        mask: Region { item: bar }
+        color: "transparent"
+    }
+    PanelWindow {
+        id: shelf
+        visible: win.layered && !!win.draft && dock.mode !== "off"
+        anchors.bottom: true
+        implicitWidth: Math.max(1,dock.width)
+        implicitHeight: dock.height
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "aurelius-dock"
+        mask: Region { item: dock.hitArea }
+        color: "transparent"
+    }
+    PanelWindow {
+        id: popover
+        visible: win.layered && (win.editing || win.calendarOpen || !!win.error)
+        anchors.top: true
+        anchors.right: win.editing || !!win.error
+        margins.top: strip.implicitHeight + 10
+        margins.right: anchors.right ? 16 : 0
+        implicitWidth: win.error ? 350 : win.editing ? 336 : 278
+        implicitHeight: Math.max(1, win.error ? notice.height : win.editing ? editor.height : calendar.height)
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "aurelius-sheet"
+        WlrLayershell.keyboardFocus: win.editing || win.calendarOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        color: "transparent"
+    }
 
     property var saved: null
     property var draft: null
@@ -46,13 +105,13 @@ FloatingWindow {
     function request(save) {
         if (writer.running) { if (!save) pending = true; return }
         saving = save
-        writer.command = [Quickshell.env("AURELIUS_PYTHON"), "-I", Quickshell.env("AURELIUS_WRITER")]
+        writer.command = win.command
             .concat(save ? ["save", revision, JSON.stringify(draft)] : ["state"])
         writer.running = true
     }
     Component.onCompleted: request(false)
     FileView {
-        path: Quickshell.env("XDG_CONFIG_HOME") + "/aurelius/config.json"
+        path: win.configHome + "/aurelius/config.json"
         watchChanges: true
         onFileChanged: debounce.restart()
     }
@@ -87,6 +146,7 @@ FloatingWindow {
     readonly property color ink: dark ? "#f4fbff" : "#241c29"
     readonly property color glass: Qt.alpha(automatic
         ? Qt.tint(scene.sky, Qt.alpha(dark ? scene.ink : scene.mist,.78)) : "#edeef2",.94)
+    readonly property color surface: Qt.alpha(glass, (draft?.bar.opacity ?? 94)/100)
     readonly property color edge: Qt.alpha(automatic ? scene.ridge : ink,.42)
     readonly property color derived: automatic ? (dark ? scene.mist : Qt.darker(scene.ridge,1.35)) : "#505674"
     readonly property string locked: draft?.palette.locks.accent ?? ""
@@ -100,20 +160,24 @@ FloatingWindow {
         editing = false
         request(false)
     }
-    Shortcut {
-        sequence: "Escape"
-        enabled: win.editing || win.calendarOpen
-        onActivated: { if (win.editing) win.cancel(); else win.calendarOpen = false }
+    Item {
+        parent: win.layered ? popover.contentItem : preview.contentItem
+        Shortcut {
+            sequence: "Escape"
+            enabled: win.editing || win.calendarOpen
+            onActivated: { if (win.editing) win.cancel(); else win.calendarOpen = false }
+        }
+        Shortcut { sequence: "Ctrl+K"; onActivated: win.calendarOpen = !win.calendarOpen }
+        Shortcut { sequence: "Ctrl+,"; enabled: !!win.draft; onActivated: win.editing = true }
+        Shortcut { sequence: "Ctrl+Return"; enabled: apply.enabled && win.editing; onActivated: apply.clicked() }
     }
-    Shortcut { sequence: "Ctrl+K"; onActivated: win.calendarOpen = !win.calendarOpen }
-    Shortcut { sequence: "Ctrl+,"; enabled: !!win.draft; onActivated: win.editing = true }
-    Shortcut { sequence: "Ctrl+Return"; enabled: apply.enabled && win.editing; onActivated: apply.clicked() }
 
     Item {
         id: stage
+        parent: win.layered ? wallpaper.contentItem : preview.contentItem
         anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height * 1.6)
-        height: width / 1.6
+        width: win.layered ? parent.width : Math.min(parent.width, parent.height * 1.6)
+        height: win.layered ? parent.height : width / 1.6
         Landscape { id: sun; night: false; anchors.fill: parent }
         Landscape {
             id: moon
@@ -129,12 +193,53 @@ FloatingWindow {
             elide: Text.ElideRight
         }
         component Action: Chip { ink: win.ink; tint: win.derived }
-        Bar { id: bar; shell: win; now: clock.date }
-        Dock { shell: win; now: clock.date }
+        component Measure: Column {
+            id: measure
+            required property string key
+            required property string label
+            required property int low
+            required property int high
+            property string unit: " px"
+            width: parent.width
+            LabelText { text: measure.label + "    " + Math.round(slider.value) + measure.unit }
+            Slider {
+                id: slider
+                height: 24
+                width: parent.width
+                from: measure.low; to: measure.high; stepSize: 1
+                value: win.draft?.bar[measure.key] ?? from
+                onMoved: win.change("bar",measure.key,Math.round(value))
+                background: Rectangle {
+                    x: parent.leftPadding; y: parent.height/2-2
+                    height: 4; width: parent.availableWidth
+                    color: win.edge; radius: 2
+                    Rectangle { width: parent.width*parent.parent.position; height: 4; color: win.derived }
+                }
+                handle: Rectangle {
+                    x: parent.leftPadding + parent.visualPosition*(parent.availableWidth-width)
+                    y: parent.height/2-8; width: 16; height: 16; radius: 8
+                    color: win.accent; border.color: win.ink
+                }
+            }
+        }
+        Bar {
+            id: bar
+            parent: win.layered ? strip.contentItem : stage
+            shell: win
+            now: clock.date
+        }
+        Dock {
+            id: dock
+            parent: win.layered ? shelf.contentItem : stage
+            shell: win
+            now: clock.date
+        }
         Rectangle {
-            visible: win.calendarOpen
+            id: calendar
+            parent: win.layered ? popover.contentItem : stage
+            visible: win.calendarOpen && !win.error
             anchors.horizontalCenter: parent.horizontalCenter
-            y: bar.y + bar.height + 10
+            y: win.layered ? 0 : bar.y + bar.height + 10
             width: 278; height: 264; radius: 20
             color: win.glass; border.color: win.edge
             LabelText {
@@ -165,12 +270,14 @@ FloatingWindow {
             }
         }
         Rectangle {
-            visible: win.editing
-            anchors.right: bar.right
-            anchors.top: bar.bottom
-            anchors.topMargin: 10
+            id: editor
+            parent: win.layered ? popover.contentItem : stage
+            visible: win.editing && (!win.layered || !win.error)
+            anchors.right: parent.right
+            anchors.rightMargin: win.layered ? 0 : bar.x
+            y: win.layered ? 0 : bar.y + bar.height + 10
             width: Math.min(336,bar.width)
-            height: Math.min(form.implicitHeight+92,stage.height-y-8)
+            height: Math.min(form.implicitHeight+92,stage.height-bar.height-bar.y-18)
             radius: 22
             color: win.glass
             border.color: win.edge
@@ -191,7 +298,7 @@ FloatingWindow {
                         Action { text: "Appearance"; chosen: !win.modulesOpen; onClicked: win.modulesOpen = false }
                         Action { text: "Modules"; chosen: win.modulesOpen; onClicked: win.editModules() }
                     }
-                    LabelText { text: win.dirty ? "Preview   ·   Saved height " + win.saved.bar.height + " px" : "Saved   ·   Local preview" }
+                    LabelText { text: win.dirty ? "Preview   ·   Saved height " + win.saved.bar.height + " px" : win.layered ? "Saved   ·   Desktop" : "Saved   ·   Local preview" }
                     Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
                     Column {
                         visible: !win.modulesOpen
@@ -202,24 +309,9 @@ FloatingWindow {
                             Action { text: "Daybreak"; chosen: !win.night; onClicked: win.change("wallpaper","source","dawn") }
                             Action { text: "Moonrise"; chosen: win.night; onClicked: win.change("wallpaper","source","night") }
                         }
-                        LabelText { text: "Bar height    " + bar.height + " px" }
-                        Slider {
-                            height: 24
-                            width: parent.width
-                            from: 24; to: 64; stepSize: 1; value: bar.height
-                            onMoved: win.change("bar","height",Math.round(value))
-                            background: Rectangle {
-                                x: parent.leftPadding; y: parent.height/2-2
-                                height: 4; width: parent.availableWidth
-                                color: win.edge; radius: 2
-                                Rectangle { width: parent.width*parent.parent.position; height: 4; color: win.derived }
-                            }
-                            handle: Rectangle {
-                                x: parent.leftPadding + parent.visualPosition*(parent.availableWidth-width)
-                                y: parent.height/2-8; width: 16; height: 16; radius: 8
-                                color: win.accent; border.color: win.ink
-                            }
-                        }
+                        Measure { key: "height"; label: "Bar height"; low: 24; high: 64 }
+                        Measure { key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
+                        Measure { key: "radius"; label: "Bar corners"; low: 0; high: 32 }
                         LabelText { text: "Bar layout" }
                         Flow {
                             width: parent.width; spacing: 5
@@ -358,8 +450,12 @@ FloatingWindow {
             }
         }
         Rectangle {
+            id: notice
+            parent: win.layered ? popover.contentItem : stage
             visible: !!win.error
-            x: 12; y: bar.y + bar.height + 12
+            x: win.layered ? 0 : 12
+            y: win.layered ? 0 : bar.y + bar.height + 12
+            TapHandler { enabled: !!win.saved; onTapped: win.cancel() }
             width: Math.min(350,stage.width-24); height: warning.implicitHeight+24
             color: win.glass; radius: 12
             LabelText {

@@ -42,7 +42,7 @@ validation fails, investigate and review a new lock in the guest.
 ## Offline configuration checks
 
 From the repository root, run `bash tools/source-iso.sh` with Git, tar
-and xorriso installed. It creates aurelius-source.iso using ten committed
+and xorriso installed. It creates aurelius-source.iso using committed
 files only. It refuses to overwrite an existing image. For a new revision
 pass a fresh filename such as `bash tools/source-iso.sh source-v2.iso`.
 This optional data disc carries source files only. It is not bootable.
@@ -314,3 +314,64 @@ likely reason, not yet proven. The watchdog settings are unchanged.
 
 To undo, revert the commit and rebuild, or boot generation 4. Powered-off
 snapshot `setup-gen6` was taken after the build and before these tests.
+
+## Native shell · 17 December 2026
+
+On the installed guest log in at tty1 and run `exec start-hyprland`.
+No manual Quickshell command or preview is needed. The existing
+Home Manager session service launches desktop/quickshell/shell.qml.
+Its shared Desktop.qml uses the primary guest screen. The wallpaper
+ignores reserved space and mouse input. Only the bar reserves space.
+The dock limits input to a bottom handle while hidden. The editor and
+calendar use a temporary overlay with on-demand keyboard focus.
+Click the gear again to dismiss the editor or use Cancel. Changes
+belong to [the preferences writer](ownership.md).
+
+From Foot in the guest checkout, with the preview closed, run
+
+```sh
+quickshell ipc -c aurelius call aurelius ping
+hyprctl layers
+bash tests/desktop.sh
+```
+
+Expect aurelius-desktop, one wallpaper, one bar and a dock unless
+disabled. The editor adds aurelius-sheet. With the default floating
+margin the top reservation is saved height plus nine logical pixels.
+Full width reserves only the saved height. Open Foot twice with
+Super+Enter. Both terminals should tile below the bar and stay in
+place when opening the gear. Click the bottom handle to recall the
+dock over a terminal. The preview-only Ctrl+D is not a global shortcut.
+
+Generation 7 passed the locked guest build, switch, repeat rebuild
+and reboot. The GUI saved 89% glass opacity and 10 px corners.
+At 1280×800 the two Foot windows each measured 619×731 at 32 px
+bar height, then 619×729 at 34 px. Returning to 32 restored both.
+The VM adopted the tested Moonrise and Islands preferences through
+the writer once. New profiles use shipped defaults. The old 34 px
+preferences.json remains intact.
+
+The first staging attempt used a reserved QML name. Moving the
+windowed entry to desktop/preview.qml fixed a separate import error.
+After the first reboot, undoing dock Off failed to remap the layer.
+Generation 8 binds the layer to the requested mode directly. The
+locked check and build passed with a 4.2 GiB closure. Switching among
+Off, Always and Smart and undoing Off passed the layer check. The VM
+reported EGL, portal registration and input warnings. Rendering and
+settings worked. Portal functions remain unverified.
+
+To undo, choose generation 6 for the prior session at boot. Its source
+was backed up under /etc/aurelius-gen6 in this guest. Use the matching
+source for future rebuilds or revert the native change and rebuild.
+Generation 7 is the first layered fallback with the known dock issue.
+No laptop tests or new controlled memory runs are included. Next repeat
+the [idle procedure](measurements.md) with the native shell and prove
+a fresh guest can reproduce the desktop.
+
+After rebooting generation 8 and starting Hyprland normally, the
+desktop service passed tests/desktop.sh with 41 px reserved, no tiled
+shell window and no failed units. The installed QML and settings
+writer matched the reviewed files by SHA-256. Opacity, radius and
+height survived. Launching the isolated preview caused the expected
+window check failure. Stopping only the preview restored the pass.
+All 13 settings tests passed on the host and in the guest.
