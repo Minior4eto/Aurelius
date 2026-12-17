@@ -15,6 +15,15 @@ FloatingWindow {
     property var draft: null
     property string revision
     property string error
+    readonly property var actions: ["appearance","terminal","calendar","scene"]
+    readonly property var names: ["Appearance","Terminal","Calendar","Switch scene"]
+    property bool pinsOpen
+    property bool calendarOpen
+    onCalendarOpenChanged: if (calendarOpen && editing) calendarOpen = false
+    onEditingChanged: {
+        if (editing) calendarOpen = false
+        else pinsOpen = false
+    }
     property bool editing
     property bool dirty: JSON.stringify(saved) !== JSON.stringify(draft)
     property bool saving
@@ -85,7 +94,12 @@ FloatingWindow {
         editing = false
         request(false)
     }
-    Shortcut { sequence: "Escape"; enabled: win.editing; onActivated: win.cancel() }
+    Shortcut {
+        sequence: "Escape"
+        enabled: win.editing || win.calendarOpen
+        onActivated: { if (win.editing) win.cancel(); else win.calendarOpen = false }
+    }
+    Shortcut { sequence: "Ctrl+K"; onActivated: win.calendarOpen = !win.calendarOpen }
     Shortcut { sequence: "Ctrl+,"; enabled: !!win.draft; onActivated: win.editing = true }
     Shortcut { sequence: "Ctrl+Return"; enabled: apply.enabled && win.editing; onActivated: apply.clicked() }
 
@@ -109,90 +123,37 @@ FloatingWindow {
             elide: Text.ElideRight
         }
         component Action: Chip { ink: win.ink; tint: win.derived }
-        component Divider: Rectangle { width: 1; height: 15; color: win.edge; anchors.verticalCenter: parent.verticalCenter }
-
+        Bar { id: bar; shell: win; now: clock.date }
+        Dock { shell: win; now: clock.date }
         Rectangle {
-            id: bar
-            visible: !!win.draft
-            readonly property bool floating: win.draft?.bar.layout !== "full"
-            readonly property bool compact: width < 850
-            x: floating ? 16 : 0
-            y: floating ? 9 : 0
-            width: parent.width - 2*x
-            height: win.draft?.bar.height ?? 34
-            radius: floating ? height/2 : 0
-            color: win.glass
-            border.color: win.edge
-            Row {
-                x: 14
-                height: parent.height
-                spacing: bar.compact ? 5 : 10
-                LabelText {
-                    text: "Λ"
-                    font { pixelSize: 20; bold: true }
-                    height: parent.height
-                    color: win.derived
-                    MouseArea { anchors.fill: parent; onClicked: win.editing = true }
-                }
-                Divider {}
-                Repeater {
-                    model: bar.compact ? [win.workspace] : [1,2,3,4,5].concat(win.workspace > 5 ? [win.workspace] : [])
-                    Rectangle {
-                        required property int modelData
-                        readonly property bool active: modelData === win.workspace && modelData > 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 24
-                        height: Math.min(24,bar.height-4)
-                        radius: 6
-                        color: active ? win.accent : "transparent"
-                        LabelText {
-                            anchors.centerIn: parent
-                            text: parent.modelData || "–"
-                            color: parent.active ? win.onColour(win.accent) : win.ink
-                            font.bold: parent.active
-                        }
-                    }
-                }
-                Divider { visible: !bar.compact }
-                LabelText {
-                    height: parent.height
-                    visible: !bar.compact
-                    width: Math.max(0, bar.width/2 - x - 115)
-                    text: bar.width > 1050 ? "✳  Claude  –     ›_  Codex  –" : "✳  –    ›_  –"
-                }
-            }
+            visible: win.calendarOpen
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: bar.y + bar.height + 10
+            width: 278; height: 264; radius: 20
+            color: win.glass; border.color: win.edge
             LabelText {
-                anchors.centerIn: parent
-                text: Qt.formatDateTime(clock.date, bar.width < 590 ? "HH:mm" : "HH:mm    ddd  d MMM")
-                font { bold: true; pixelSize: 14 }
+                x: 22; y: 16
+                text: Qt.formatDate(clock.date, "MMMM yyyy")
+                font { bold: true; pixelSize: 18 }
             }
-            Row {
-                anchors.right: parent.right
-                anchors.rightMargin: 13
-                height: parent.height
-                spacing: 12
-                LabelText {
-                    visible: bar.width > 740
-                    width: Math.max(0, Math.min(implicitWidth, bar.width/2 - 260))
-                    height: parent.height
-                    text: (win.night ? "Moonrise" : "Daybreak") + "   /   Gradient fixture"
-                }
-                Divider { visible: bar.width > 740 }
-                LabelText { visible: bar.width > 415; height: parent.height; text: "Power  –" }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 20; height: 10; radius: 3
-                    color: "transparent"; border.color: win.ink
-                    Rectangle { x: 21; y: 3; width: 2; height: 4; color: win.ink }
-                }
-                LabelText {
-                    height: parent.height
-                    text: "⚙"
-                    font.pixelSize: 19
-                    MouseArea {
-                        anchors.fill: parent; anchors.margins: -5
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.editing ? win.cancel() : win.editing = true
+            DayOfWeekRow {
+                id: weekdays
+                x: 14; y: 50; width: 250; height: 24
+                delegate: LabelText { required property var model; text: model.shortName; horizontalAlignment: Text.AlignHCenter }
+            }
+            MonthGrid {
+                x: 14; y: 80; width: 250; height: 165
+                month: clock.date.getMonth()
+                year: clock.date.getFullYear()
+                delegate: Rectangle {
+                    required property var model
+                    radius: 8
+                    color: model.today ? win.accent : "transparent"
+                    opacity: model.month === clock.date.getMonth() ? 1 : .4
+                    LabelText {
+                        anchors.centerIn: parent
+                        text: parent.model.day
+                        color: parent.model.today ? win.onColour(win.accent) : win.ink
                     }
                 }
             }
@@ -203,20 +164,22 @@ FloatingWindow {
             anchors.top: bar.bottom
             anchors.topMargin: 10
             width: Math.min(336,bar.width)
-            height: Math.min(form.implicitHeight+40,stage.height-y-8)
+            height: Math.min(form.implicitHeight+92,stage.height-y-8)
             radius: 22
             color: win.glass
             border.color: win.edge
             Flickable {
                 anchors.fill: parent; anchors.margins: 16
+                anchors.bottomMargin: 70
                 clip: true
+                ScrollBar.vertical: ScrollBar {}
                 contentHeight: form.implicitHeight
                 Column {
                     id: form
                     x: 4
-                    spacing: 13
+                    spacing: 9
                     width: parent.width-8
-                    LabelText { text: "Appearance"; font { pixelSize: 23; bold: true } }
+                    LabelText { text: "Appearance"; font { pixelSize: 21; bold: true } }
                     LabelText { text: win.dirty ? "Preview   ·   Saved height " + win.saved.bar.height + " px" : "Saved   ·   Local preview" }
                     Row {
                         spacing: 6
@@ -241,10 +204,99 @@ FloatingWindow {
                             color: win.accent; border.color: win.ink
                         }
                     }
+                    LabelText { text: "Bar layout" }
+                    Flow {
+                        width: parent.width; spacing: 5
+                        Repeater {
+                            model: ["floating","full","islands","split","minimal"]
+                            Action {
+                                required property string modelData
+                                text: modelData[0].toUpperCase()+modelData.slice(1)
+                                chosen: bar.layout === modelData
+                                onClicked: win.change("bar","layout",modelData)
+                            }
+                        }
+                    }
+                    LabelText { text: "Show when space allows" }
                     Row {
                         spacing: 6
-                        Action { text: "Floating"; chosen: bar.floating; onClicked: win.change("bar","layout","floating") }
-                        Action { text: "Full width"; chosen: !bar.floating; onClicked: win.change("bar","layout","full") }
+                        Repeater {
+                            model: ["agents","date","power"]
+                            Action {
+                                required property string modelData
+                                text: modelData[0].toUpperCase()+modelData.slice(1)
+                                chosen: bar.prefs?.[modelData] === "on"
+                                onClicked: win.change("bar",modelData,chosen ? "off" : "on")
+                            }
+                        }
+                    }
+                    Row {
+                        spacing: 14
+                        LabelText { height: 28; text: "Dock" }
+                        Action {
+                            height: 28
+                            text: win.pinsOpen ? "Done arranging" : "Arrange pins"
+                            onClicked: win.pinsOpen = !win.pinsOpen
+                        }
+                    }
+                    Column {
+                        visible: win.pinsOpen
+                        spacing: 4
+                        Repeater {
+                            model: {
+                                const pins = win.draft?.dock.pins ?? []
+                                return pins.concat(win.actions.filter(key => !pins.includes(key)))
+                            }
+                            Row {
+                                id: pin
+                                required property int index
+                                required property string modelData
+                                readonly property var pins: win.draft?.dock.pins ?? []
+                                readonly property bool pinned: index < pins.length
+                                function move(offset) {
+                                    const next = pins.slice()
+                                    next.splice(index,1)
+                                    next.splice(index+offset,0,modelData)
+                                    win.change("dock","pins",next)
+                                }
+                                spacing: 4
+                                LabelText { width: 110; height: 32; text: win.names[win.actions.indexOf(pin.modelData)] }
+                                Action {
+                                    text: pin.pinned ? "Unpin" : "Pin"
+                                    enabled: !pin.pinned || pin.pins.length > 1
+                                    opacity: enabled ? 1 : .4
+                                    onClicked: win.change("dock","pins",pin.pinned ?
+                                        pin.pins.filter(key => key !== pin.modelData) : pin.pins.concat(pin.modelData))
+                                }
+                                Action {
+                                    width: 40; text: "↑"
+                                    visible: pin.pinned
+                                    enabled: pin.index > 0
+                                    opacity: enabled ? 1 : .4
+                                    onClicked: pin.move(-1)
+                                }
+                                Action {
+                                    width: 40; text: "↓"
+                                    visible: pin.pinned
+                                    enabled: pin.index < pin.pins.length-1
+                                    opacity: enabled ? 1 : .4
+                                    onClicked: pin.move(1)
+                                }
+                            }
+                        }
+                    }
+                    Flow {
+                        width: parent.width; spacing: 4
+                        Repeater {
+                            model: ["intelligent","always","auto","off"]
+                            Action {
+                                required property string modelData
+                                required property int index
+                                text: ["Smart","Always","Auto","Off"][index]
+                                chosen: win.draft?.dock.visibility === modelData
+                                onClicked: win.change("dock","visibility",modelData)
+                            }
+                        }
                     }
                     Action {
                         text: "Automatic colours    " + (win.automatic ? "On" : "Off")
@@ -269,18 +321,21 @@ FloatingWindow {
                         }
                         Action { text: "Unlock"; onClicked: win.change("palette","locks",{}) }
                     }
-                    Rectangle { width: parent.width; height: 1; color: win.edge }
-                    Row {
-                        spacing: 8
-                        Action { text: "Cancel"; onClicked: win.cancel() }
-                        Action {
-                            id: apply
-                            text: "Save"; chosen: true
-                            enabled: !writer.running && !win.error
-                            opacity: enabled ? 1 : .5
-                            onClicked: win.request(true)
-                        }
-                    }
+                }
+            }
+            Rectangle {
+                x: 20; y: parent.height-60
+                width: parent.width-40; height: 1; color: win.edge
+            }
+            Row {
+                x: 20; y: parent.height-50; spacing: 8
+                Action { text: "Cancel"; onClicked: win.cancel() }
+                Action {
+                    id: apply
+                    text: "Save"; chosen: true
+                    enabled: !writer.running && !win.error
+                    opacity: enabled ? 1 : .5
+                    onClicked: win.request(true)
                 }
             }
         }

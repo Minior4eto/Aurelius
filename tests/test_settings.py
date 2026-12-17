@@ -11,6 +11,31 @@ SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "settings.py"
 
 
 class Settings(unittest.TestCase):
+    def test_layouts_preserve_modules_and_dock(self):
+        old = json.loads(self.run_tool("state").stdout)["config"]
+        del old["dock"]
+        old["bar"] = {"height": 32, "layout": "floating"}
+        self.path.write_text(json.dumps(old))
+        self.assertEqual(self.run_tool("get", "dock.visibility").stdout.strip(), "intelligent")
+        self.assertEqual(json.loads(self.path.read_text()), old)
+        for key in ("bar.agents", "bar.power", "bar.date", "dock.visibility"):
+            self.assertEqual(self.run_tool("set", key, "off").returncode, 0)
+            self.assertEqual(self.run_tool("set", key, "bad").returncode, 1)
+        for layout in ("full", "islands", "split", "minimal", "floating"):
+            self.assertEqual(self.run_tool("set", "bar.layout", layout).returncode, 0)
+            state = json.loads(self.path.read_text())
+            self.assertEqual(state["bar"], dict(height=32, layout=layout,
+                                                agents="off", date="off", power="off"))
+            self.assertEqual(state["dock"]["visibility"], "off")
+
+    def test_dock_pins(self):
+        order = "scene,terminal,calendar"
+        self.assertEqual(self.run_tool("set", "dock.pins", order).returncode, 0)
+        for invalid in ("", "terminal,terminal", "unknown", "terminal,"):
+            self.assertEqual(self.run_tool("set", "dock.pins", invalid).returncode, 1)
+        self.run_tool("set", "bar.layout", "islands")
+        self.assertEqual(self.run_tool("get", "dock.pins").stdout.strip(), order)
+
     def test_conflict_and_undo(self):
         state = json.loads(self.run_tool("state").stdout)
         draft = state["config"]

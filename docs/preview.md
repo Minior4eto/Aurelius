@@ -14,7 +14,8 @@ Open the gear or press Ctrl+, inside the preview. Switch scenes, drag
 the height slider or use its arrow keys. Choose a swatch to lock the
 accent or Unlock to follow the scene again. Automatic colours off uses
 a neutral base. Save with Ctrl+Enter or discard with Escape. The bar is
-a window preview, so a workspace number shows state only.
+a window preview. Workspace numbers request real switches in the guest.
+Use Super+1 to return from another workspace.
 
 From another guest terminal in the same directory try the following.
 
@@ -41,7 +42,7 @@ same root for any corresponding CLI edits.
   Its aurelius/config.json is the sole editable file. Cache cleanup
   can remove it. The installed generation 6 settings are separate.
 - tools/settings.py validates schemaVersion 1. Use bar.height 24–64,
-  bar.layout floating or full, wallpaper.source dawn or night,
+  bar.layout as listed below, wallpaper.source dawn or night,
   palette.mode wallpaper or neutral and optional palette.locks.accent
   in #RRGGBB. The CLI accepts auto to remove the lock. A file lock
   serializes normal writers. GUI Save checks a content hash before
@@ -57,7 +58,7 @@ same root for any corresponding CLI edits.
   active workspace are live. Slots 1–5 are navigation placeholders.
   Agent limits and battery data are unavailable and shown as dashes.
 
-## Guest checkpoint
+## First guest checkpoint
 
 Started on setup at fa6360b with two untracked reference directories
 left untouched. Checked Nix 2.34.9, Qt 6.11.3, Quickshell 0.3.0 and
@@ -80,7 +81,53 @@ file and was fixed before retesting.
 
 No Nix rebuild with the new writer, fresh install, three-boot memory
 test or physical battery measurement this session. The prior 716 MB
-peak excludes this preview. Milestone one is open. Next, review the
-bar at both widths before integrating it into the guest session.
+peak excludes this preview. Milestone one is open. The next preview checks are below.
 To undo the implementation stop the preview and revert the change.
 Rebuild only if the new writer was installed.
+
+## Bar and dock checkpoint · 17 December 2026
+
+Right-click the bar or a dock icon to open Appearance. Bar.qml draws
+full, floating, islands, split and minimal layouts. Split groups the
+clock with the right side when space allows. Minimal and narrow views
+hide detail without rewriting preferences. Click the clock or use
+Ctrl+K for the current month. Escape dismisses it.
+
+Dock.qml offers Appearance, Foot, Calendar and a scene preview.
+Use Arrange pins to hide or restore actions and the arrows to reorder
+them. Keep at least one action or choose Off to hide the whole dock.
+Smart collapses when the focused workspace has more than one window,
+including this preview. Auto collapses even when alone. Hover the
+bottom handle or press Ctrl+D with the preview focused to reveal it.
+The dock lives inside the preview and reserves no desktop area.
+
+The settings writer fills missing fields from the first preview in
+memory until a save. Bar module switches accept on or off. Dock modes
+are intelligent (Smart), auto, always or off. Pins are an ordered JSON
+array. Pass their names separated by commas in the CLI.
+
+```sh
+bash tools/preview.sh set bar.agents off
+bash tools/preview.sh set bar.layout islands
+bash tools/preview.sh set bar.layout floating
+bash tools/preview.sh get bar.agents
+bash tools/preview.sh set bar.agents on
+bash tools/preview.sh set dock.visibility intelligent
+bash tools/preview.sh set dock.pins terminal,calendar,appearance
+bash tools/preview.sh undo
+```
+
+All eleven writer tests passed locally and in KVM. The guest retained
+agents off across all five layouts. We restored the modules, opened the
+calendar, tiled Foot at 619 px beside the preview, saw Smart collapse
+and recalled it with Ctrl+D. Reordered pins in the editor, checked the
+order in the CLI and undid the change. Expanding pins originally scrolled
+Save out of view. The fixed footer stayed visible on retest.
+
+Mouse-only paths including workspace clicks and edge hover still need
+hands-on review. The dock supports four fixed actions. Arbitrary app
+pins, module dragging, hardware data and real desktop integration remain
+open. No new reboot, rebuild or idle benchmark. Next test workspace
+clicks and dock actions with a pointer before adding more modules.
+Stop the preview and revert this change to remove the feature. Use a
+fresh preview root with the earlier writer because it rejects new fields.

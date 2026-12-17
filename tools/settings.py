@@ -10,14 +10,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+PINS = ("appearance", "terminal", "calendar", "scene")
 DEFAULTS = {
     "schemaVersion": 1,
-    "bar": {"height": 34, "layout": "floating"},
+    "bar": {"height": 34, "layout": "floating", "agents": "on", "date": "on", "power": "on"},
+    "dock": {"visibility": "intelligent", "pins": list(PINS)},
     "wallpaper": {"source": "dawn"},
     "palette": {"mode": "wallpaper", "locks": {}},
 }
 CHOICES = {
-    "bar.layout": ("floating", "full"),
+    "bar.layout": ("floating", "full", "islands", "split", "minimal"),
+    "bar.agents": ("on", "off"),
+    "bar.date": ("on", "off"),
+    "bar.power": ("on", "off"),
+    "dock.visibility": ("intelligent", "always", "auto", "off"),
     "wallpaper.source": ("dawn", "night"),
     "palette.mode": ("wallpaper", "neutral"),
 }
@@ -29,9 +35,13 @@ def validate(data):
         raise ValueError("Check the configuration fields")
     if type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
         raise ValueError("Unsupported schema version")
-    for section in ("wallpaper", "palette", "bar"):
+    for section in ("wallpaper", "palette", "bar", "dock"):
         if not isinstance(data[section], dict) or set(data[section]) != set(DEFAULTS[section]):
             raise ValueError(f"Check the {section} fields")
+    pins = data["dock"]["pins"]
+    if (not isinstance(pins, list) or not pins or any(pin not in PINS for pin in pins)
+            or len(set(pins)) != len(pins)):
+        raise ValueError("Choose one or more distinct dock actions")
     height = data["bar"]["height"]
     if type(height) is not int or not 24 <= height <= 64:
         raise ValueError("Height must be an integer from 24 to 64")
@@ -49,7 +59,16 @@ def validate(data):
 def load(path):
     if path.is_symlink():
         raise ValueError("Refusing a symlink")
-    return validate(json.loads(path.read_text(encoding="utf-8")))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    # Expand the original preview in memory. Persist only on explicit save.
+    if isinstance(data, dict):
+        data.setdefault("dock", DEFAULTS["dock"].copy())
+        if isinstance(data["dock"], dict):
+            data["dock"].setdefault("pins", list(PINS))
+        if isinstance(data.get("bar"), dict):
+            for name in ("agents", "date", "power"):
+                data["bar"].setdefault(name, DEFAULTS["bar"][name])
+    return validate(data)
 
 
 def revision(data):
@@ -107,7 +126,9 @@ def edit(data, args, backup):
     if len(args) != 3 or args[0] != "set":
         raise ValueError(__doc__)
     _, key, raw = args
-    if key == ACCENT:
+    if key == "dock.pins":
+        updated["dock"]["pins"] = raw.split(",")
+    elif key == ACCENT:
         updated["palette"]["locks"] = {} if raw == "auto" else {"accent": raw}
     elif key in CHOICES or key == "bar.height":
         section, name = key.split(".")
@@ -129,7 +150,9 @@ def execute(args, root):
             print(json.dumps(data, indent=2))
         elif len(args) == 2 and args[0] == "get":
             key = args[1]
-            if key == ACCENT:
+            if key == "dock.pins":
+                print(",".join(data["dock"]["pins"]))
+            elif key == ACCENT:
                 print(data["palette"]["locks"].get("accent", "auto"))
             elif key in CHOICES or key == "bar.height":
                 section, name = key.split(".")
