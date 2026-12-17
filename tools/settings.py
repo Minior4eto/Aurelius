@@ -1,63 +1,59 @@
 #!/usr/bin/env python3
-"""The one writer for Aurelius user preferences. A settings UI must call this too.
-
-usage: aurelius-settings show | get KEY | set KEY VALUE
-"""
+"""aurelius-settings show | get KEY | set KEY VALUE | undo | state | save HASH JSON"""
 import copy
 import fcntl
+import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
 
-VERSION = 1
-DEFAULTS = {"version": VERSION, "bar": {"height": 34}}
-# Provisional sanity bounds, not a design choice. The design stage may narrow them.
-RANGES = {"bar.height": (24, 64)}
-
-
-class Invalid(ValueError):
-    pass
-
-
-def preferences_path():
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-    return Path(base) / "aurelius" / "preferences.json"
-
-
-def check_value(key, value):
-    if key not in RANGES:
-        raise Invalid(f"unknown setting {key!r}, expected one of {', '.join(RANGES)}")
-    low, high = RANGES[key]
-    # bool is a subclass of int, so compare the exact type.
-    if type(value) is not int or not low <= value <= high:
-        raise Invalid(f"{key} must be a whole number from {low} to {high}")
+DEFAULTS = {
+    "schemaVersion": 1,
+    "bar": {"height": 34, "layout": "floating"},
+    "wallpaper": {"source": "dawn"},
+    "palette": {"mode": "wallpaper", "locks": {}},
+}
+CHOICES = {
+    "bar.layout": ("floating", "full"),
+    "wallpaper.source": ("dawn", "night"),
+    "palette.mode": ("wallpaper", "neutral"),
+}
+ACCENT = "palette.locks.accent"
 
 
 def validate(data):
     if not isinstance(data, dict) or set(data) != set(DEFAULTS):
-        raise Invalid("expected exactly the fields: " + ", ".join(DEFAULTS))
-    if type(data["version"]) is not int or data["version"] != VERSION:
-        raise Invalid(f"unsupported schema version {data['version']!r}")
-    bar = data["bar"]
-    if not isinstance(bar, dict) or set(bar) != set(DEFAULTS["bar"]):
-        raise Invalid("bar must contain exactly: height")
-    check_value("bar.height", bar["height"])
+        raise ValueError("Check the configuration fields")
+    if type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
+        raise ValueError("Unsupported schema version")
+    for section in ("wallpaper", "palette", "bar"):
+        if not isinstance(data[section], dict) or set(data[section]) != set(DEFAULTS[section]):
+            raise ValueError(f"Check the {section} fields")
+    height = data["bar"]["height"]
+    if type(height) is not int or not 24 <= height <= 64:
+        raise ValueError("Height must be an integer from 24 to 64")
+    for key, options in CHOICES.items():
+        section, name = key.split(".")
+        if data[section][name] not in options:
+            raise ValueError(f"{key} must be one of {', '.join(options)}")
+    locks = data["palette"]["locks"]
+    if locks != {} and (not isinstance(locks, dict) or set(locks) != {"accent"}
+                        or not re.fullmatch("#[0-9a-fA-F]{6}", str(locks["accent"]))):
+        raise ValueError("Use #RRGGBB for a locked accent")
     return data
 
 
 def load(path):
     if path.is_symlink():
-        raise Invalid(f"{path} is a symlink; preferences must be a plain writable file")
-    try:
-        text = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return copy.deepcopy(DEFAULTS)
-    try:
-        return validate(json.loads(text))
-    except (json.JSONDecodeError, Invalid) as error:
-        raise Invalid(f"{path} is invalid and was left untouched: {error}") from None
+        raise ValueError("Refusing a symlink")
+    return validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+def revision(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def write_atomic(path, data):
@@ -79,40 +75,81 @@ def write_atomic(path, data):
         os.close(directory)
 
 
-def set_value(path, key, raw):
-    try:
-        value = int(raw)
-    except ValueError:
-        raise Invalid(f"{key} must be a whole number") from None
-    check_value(key, value)
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    # A separate lock file, because replacing the JSON changes its inode.
-    with open(path.with_suffix(".lock"), "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        data = load(path)
+def current(path, initialize):
+    if path.exists() or path.is_symlink():
+        return load(path)
+    data = copy.deepcopy(DEFAULTS)
+    legacy = path.with_name("preferences.json")
+    if legacy.is_symlink():
+        raise ValueError("Refusing a legacy symlink")
+    if legacy.exists():
+        old = json.loads(legacy.read_text())
+        if (not isinstance(old, dict) or set(old) != {"version", "bar"}
+                or type(old["version"]) is not int or old["version"] != 1
+                or not isinstance(old["bar"], dict) or set(old["bar"]) != {"height"}):
+            raise ValueError("Check legacy preferences.json")
+        data["bar"]["height"] = old["bar"]["height"]
+        validate(data)
+        initialize = True  # Leave the original intact as a backup.
+    if initialize:
+        write_atomic(path, data)
+    return data
+
+
+def edit(data, args, backup):
+    if args == ["undo"]:
+        return load(backup)
+    if len(args) == 3 and args[0] == "save":
+        if revision(data) != args[1]:
+            raise ValueError("Settings changed elsewhere. Cancel and try again.")
+        return validate(json.loads(args[2]))
+    updated = copy.deepcopy(data)
+    if len(args) != 3 or args[0] != "set":
+        raise ValueError(__doc__)
+    _, key, raw = args
+    if key == ACCENT:
+        updated["palette"]["locks"] = {} if raw == "auto" else {"accent": raw}
+    elif key in CHOICES or key == "bar.height":
         section, name = key.split(".")
-        data[section][name] = value
-        write_atomic(path, validate(data))
+        updated[section][name] = int(raw) if key == "bar.height" else raw
+    else:
+        raise ValueError("Unknown setting")
+    return validate(updated)
 
 
-def main(args):
-    path = preferences_path()
-    try:
+def execute(args, root):
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = root / "config.json"
+    backup = root / "previous.json"
+    # Lock a stable inode across atomic replacements.
+    with open(root / "config.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = current(path, args == ["state"])
         if args == ["show"]:
-            print(json.dumps(load(path), indent=2))
-        elif len(args) == 2 and args[0] == "get" and args[1] in RANGES:
-            section, name = args[1].split(".")
-            print(load(path)[section][name])
-        elif len(args) == 3 and args[0] == "set":
-            set_value(path, args[1], args[2])
+            print(json.dumps(data, indent=2))
+        elif len(args) == 2 and args[0] == "get":
+            key = args[1]
+            if key == ACCENT:
+                print(data["palette"]["locks"].get("accent", "auto"))
+            elif key in CHOICES or key == "bar.height":
+                section, name = key.split(".")
+                print(data[section][name])
+            else:
+                raise ValueError("Unknown setting")
         else:
-            print(__doc__.strip().splitlines()[-1], file=sys.stderr)
-            return 2
-    except (Invalid, OSError) as error:
-        print(f"aurelius-settings: {error}", file=sys.stderr)
-        return 1
-    return 0
+            if args != ["state"]:
+                updated = edit(data, args, backup)
+                if updated != data or not path.exists():
+                    write_atomic(backup, data)
+                    write_atomic(path, updated)
+                    data = updated
+            if args[0] in ("state", "save"):
+                print(json.dumps(dict(config=data, revision=revision(data))))
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    try:
+        execute(sys.argv[1:], Path(base) / "aurelius")
+    except (ValueError, OSError) as error:
+        sys.exit(f"aurelius-settings: {error}")

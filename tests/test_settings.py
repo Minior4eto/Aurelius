@@ -11,11 +11,47 @@ SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "settings.py"
 
 
 class Settings(unittest.TestCase):
+    def test_conflict_and_undo(self):
+        state = json.loads(self.run_tool("state").stdout)
+        draft = state["config"]
+        draft["palette"]["locks"]["accent"] = "#FF4545"
+        save = ("save", state["revision"], json.dumps(draft))
+        self.assertEqual(self.run_tool(*save).returncode, 0)
+        draft["bar"]["height"] = 32
+        self.assertIn("elsewhere", self.run_tool(*save[:2], json.dumps(draft)).stderr)
+        self.assertEqual(self.height(), 34)
+        self.assertEqual(self.run_tool("set", "wallpaper.source", "night").returncode, 0)
+        self.assertEqual(self.run_tool("get", "palette.locks.accent").stdout.strip(), "#FF4545")
+        self.assertEqual(self.run_tool("undo").returncode, 0)
+        self.assertEqual(self.run_tool("get", "wallpaper.source").stdout.strip(), "dawn")
+
+    def test_missing_scene_and_external_edits(self):
+        state = json.loads(self.run_tool("state").stdout)["config"]
+        for key, value in [("wallpaper.source", "missing"), ("palette.locks.accent", "red"),
+                           ("bar.layout", "invalid"), ("palette.mode", "unknown")]:
+            self.assertEqual(self.run_tool("set", key, value).returncode, 1)
+        state["bar"]["height"] = 32
+        self.path.write_text(json.dumps(state))
+        self.assertEqual(self.height(), 32)
+        self.path.write_text("{")
+        self.assertEqual(self.run_tool("undo").returncode, 1)
+        self.assertEqual(self.path.read_text(), "{")
+
+    def test_migration(self):
+        self.path.parent.mkdir()
+        legacy = self.path.with_name("preferences.json")
+        original = '{"version": 1, "bar": {"height": 31}}'
+        legacy.write_text(original)
+        self.assertEqual(self.height(), 31)
+        self.assertTrue(self.path.exists())
+        self.run_tool("set", "bar.height", "32")
+        self.assertEqual(legacy.read_text(), original)
+
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.env = dict(os.environ, XDG_CONFIG_HOME=scratch.name)
-        self.path = Path(scratch.name) / "aurelius" / "preferences.json"
+        self.path = Path(scratch.name) / "aurelius" / "config.json"
 
     def run_tool(self, *args):
         return subprocess.run([sys.executable, "-B", str(SCRIPT), *args],
@@ -34,8 +70,8 @@ class Settings(unittest.TestCase):
         for value in (34, 32, 34):
             self.assertEqual(self.run_tool("set", "bar.height", str(value)).returncode, 0)
             self.assertEqual(self.height(), value)
-            self.assertEqual(json.loads(self.path.read_text()),
-                             {"version": 1, "bar": {"height": value}})
+            self.assertEqual(json.loads(self.path.read_text())["bar"]["height"],
+                             value)
 
     def test_invalid_input_preserves_the_file(self):
         self.run_tool("set", "bar.height", "32")
@@ -72,7 +108,7 @@ class Settings(unittest.TestCase):
         self.assertEqual([w.wait() for w in writers], [0] * 20)
         self.assertIn(self.height(), range(30, 50))
         self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()),
-                         ["preferences.json", "preferences.lock"])
+                         ["config.json", "config.lock", "previous.json"])
 
 
 if __name__ == "__main__":

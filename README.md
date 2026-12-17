@@ -6,6 +6,14 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-17 · Appearance preview
+
+In the Aurelius guest, run `bash tools/preview.sh` from the reviewed
+checkout. Open the gear to try two gradient landscapes, adjust bar height
+and lock an accent. [Preview instructions and results](docs/preview.md)
+cover the isolated settings, keyboard controls, stop and undo commands.
+The installed session remains windowless. Milestone one stays open.
+
 ## 2026-12-16 · Hyprland guest testing
 
 See the [agent handoff](handoff/README.md) and [progress checklist](handoff/CHECKLIST.md) to see what is done and where setup ends.
@@ -39,7 +47,6 @@ KVM guest. At the guest display, log in as operator and run
 The setup desktop now runs a [Quickshell session](docs/qemu.md) with no
 visible windows, audio, a stock lock screen (Super+L) and the
 [`aurelius-settings`](docs/ownership.md) command. Three cold boots peaked
-at [716,152,832 bytes](docs/measurements.md). Next is design, starting
-with the owner's screenshots. Milestone one stays open through the minimal
+at [716,152,832 bytes](docs/measurements.md). Milestone one stays open through the minimal
 bar, visible preference behaviour, repeat measurements and fresh-guest
 reproduction.
