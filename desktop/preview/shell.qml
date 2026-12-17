@@ -17,12 +17,18 @@ FloatingWindow {
     property string error
     readonly property var actions: ["appearance","terminal","calendar","scene"]
     readonly property var names: ["Appearance","Terminal","Calendar","Switch scene"]
+    property bool modulesOpen
+    function editModules() {
+        editing = true
+        modulesOpen = true
+        scroll.contentY = 0
+    }
     property bool pinsOpen
     property bool calendarOpen
     onCalendarOpenChanged: if (calendarOpen && editing) calendarOpen = false
     onEditingChanged: {
         if (editing) calendarOpen = false
-        else pinsOpen = false
+        else { pinsOpen = false; modulesOpen = false }
     }
     property bool editing
     property bool dirty: JSON.stringify(saved) !== JSON.stringify(draft)
@@ -169,6 +175,7 @@ FloatingWindow {
             color: win.glass
             border.color: win.edge
             Flickable {
+                id: scroll
                 anchors.fill: parent; anchors.margins: 16
                 anchors.bottomMargin: 70
                 clip: true
@@ -179,147 +186,158 @@ FloatingWindow {
                     x: 4
                     spacing: 9
                     width: parent.width-8
-                    LabelText { text: "Appearance"; font { pixelSize: 21; bold: true } }
+                    Row {
+                        spacing: 8
+                        Action { text: "Appearance"; chosen: !win.modulesOpen; onClicked: win.modulesOpen = false }
+                        Action { text: "Modules"; chosen: win.modulesOpen; onClicked: win.editModules() }
+                    }
                     LabelText { text: win.dirty ? "Preview   ·   Saved height " + win.saved.bar.height + " px" : "Saved   ·   Local preview" }
-                    Row {
-                        spacing: 6
-                        Action { text: "Daybreak"; chosen: !win.night; onClicked: win.change("wallpaper","source","dawn") }
-                        Action { text: "Moonrise"; chosen: win.night; onClicked: win.change("wallpaper","source","night") }
-                    }
-                    LabelText { text: "Bar height    " + bar.height + " px" }
-                    Slider {
-                        height: 24
-                        width: parent.width
-                        from: 24; to: 64; stepSize: 1; value: bar.height
-                        onMoved: win.change("bar","height",Math.round(value))
-                        background: Rectangle {
-                            x: parent.leftPadding; y: parent.height/2-2
-                            height: 4; width: parent.availableWidth
-                            color: win.edge; radius: 2
-                            Rectangle { width: parent.width*parent.parent.position; height: 4; color: win.derived }
-                        }
-                        handle: Rectangle {
-                            x: parent.leftPadding + parent.visualPosition*(parent.availableWidth-width)
-                            y: parent.height/2-8; width: 16; height: 16; radius: 8
-                            color: win.accent; border.color: win.ink
-                        }
-                    }
-                    LabelText { text: "Bar layout" }
-                    Flow {
-                        width: parent.width; spacing: 5
-                        Repeater {
-                            model: ["floating","full","islands","split","minimal"]
-                            Action {
-                                required property string modelData
-                                text: modelData[0].toUpperCase()+modelData.slice(1)
-                                chosen: bar.layout === modelData
-                                onClicked: win.change("bar","layout",modelData)
-                            }
-                        }
-                    }
-                    LabelText { text: "Show when space allows" }
-                    Row {
-                        spacing: 6
-                        Repeater {
-                            model: ["agents","date","power"]
-                            Action {
-                                required property string modelData
-                                text: modelData[0].toUpperCase()+modelData.slice(1)
-                                chosen: bar.prefs?.[modelData] === "on"
-                                onClicked: win.change("bar",modelData,chosen ? "off" : "on")
-                            }
-                        }
-                    }
-                    Row {
-                        spacing: 14
-                        LabelText { height: 28; text: "Dock" }
-                        Action {
-                            height: 28
-                            text: win.pinsOpen ? "Done arranging" : "Arrange pins"
-                            onClicked: win.pinsOpen = !win.pinsOpen
-                        }
-                    }
+                    Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
                     Column {
-                        visible: win.pinsOpen
-                        spacing: 4
-                        Repeater {
-                            model: {
-                                const pins = win.draft?.dock.pins ?? []
-                                return pins.concat(win.actions.filter(key => !pins.includes(key)))
-                            }
-                            Row {
-                                id: pin
-                                required property int index
-                                required property string modelData
-                                readonly property var pins: win.draft?.dock.pins ?? []
-                                readonly property bool pinned: index < pins.length
-                                function move(offset) {
-                                    const next = pins.slice()
-                                    next.splice(index,1)
-                                    next.splice(index+offset,0,modelData)
-                                    win.change("dock","pins",next)
-                                }
-                                spacing: 4
-                                LabelText { width: 110; height: 32; text: win.names[win.actions.indexOf(pin.modelData)] }
-                                Action {
-                                    text: pin.pinned ? "Unpin" : "Pin"
-                                    enabled: !pin.pinned || pin.pins.length > 1
-                                    opacity: enabled ? 1 : .4
-                                    onClicked: win.change("dock","pins",pin.pinned ?
-                                        pin.pins.filter(key => key !== pin.modelData) : pin.pins.concat(pin.modelData))
-                                }
-                                Action {
-                                    width: 40; text: "↑"
-                                    visible: pin.pinned
-                                    enabled: pin.index > 0
-                                    opacity: enabled ? 1 : .4
-                                    onClicked: pin.move(-1)
-                                }
-                                Action {
-                                    width: 40; text: "↓"
-                                    visible: pin.pinned
-                                    enabled: pin.index < pin.pins.length-1
-                                    opacity: enabled ? 1 : .4
-                                    onClicked: pin.move(1)
-                                }
-                            }
-                        }
-                    }
-                    Flow {
-                        width: parent.width; spacing: 4
-                        Repeater {
-                            model: ["intelligent","always","auto","off"]
-                            Action {
-                                required property string modelData
-                                required property int index
-                                text: ["Smart","Always","Auto","Off"][index]
-                                chosen: win.draft?.dock.visibility === modelData
-                                onClicked: win.change("dock","visibility",modelData)
-                            }
-                        }
-                    }
-                    Action {
-                        text: "Automatic colours    " + (win.automatic ? "On" : "Off")
-                        chosen: win.automatic
-                        onClicked: win.change("palette","mode",win.automatic ? "neutral" : "wallpaper")
-                    }
-                    LabelText { text: win.locked ? "Accent locked    " + win.locked : "Pick a colour to lock the accent" }
-                    Row {
+                        visible: !win.modulesOpen
+                        width: parent.width
                         spacing: 9
-                        Repeater {
-                            model: ["#FF4545","#ffa632","#90f2c0","#538cff","#c998ff"]
-                            Action {
-                                required property string modelData
-                                width: 31; height: 31
-                                background: Rectangle {
-                                    radius: 16; color: parent.modelData
-                                    border.width: win.locked === parent.modelData || parent.visualFocus ? 3 : 0
-                                    border.color: win.ink
-                                }
-                                onClicked: win.change("palette","locks",{accent:modelData})
+                        Row {
+                            spacing: 6
+                            Action { text: "Daybreak"; chosen: !win.night; onClicked: win.change("wallpaper","source","dawn") }
+                            Action { text: "Moonrise"; chosen: win.night; onClicked: win.change("wallpaper","source","night") }
+                        }
+                        LabelText { text: "Bar height    " + bar.height + " px" }
+                        Slider {
+                            height: 24
+                            width: parent.width
+                            from: 24; to: 64; stepSize: 1; value: bar.height
+                            onMoved: win.change("bar","height",Math.round(value))
+                            background: Rectangle {
+                                x: parent.leftPadding; y: parent.height/2-2
+                                height: 4; width: parent.availableWidth
+                                color: win.edge; radius: 2
+                                Rectangle { width: parent.width*parent.parent.position; height: 4; color: win.derived }
+                            }
+                            handle: Rectangle {
+                                x: parent.leftPadding + parent.visualPosition*(parent.availableWidth-width)
+                                y: parent.height/2-8; width: 16; height: 16; radius: 8
+                                color: win.accent; border.color: win.ink
                             }
                         }
-                        Action { text: "Unlock"; onClicked: win.change("palette","locks",{}) }
+                        LabelText { text: "Bar layout" }
+                        Flow {
+                            width: parent.width; spacing: 5
+                            Repeater {
+                                model: ["floating","full","islands","split","minimal"]
+                                Action {
+                                    required property string modelData
+                                    text: modelData[0].toUpperCase()+modelData.slice(1)
+                                    chosen: bar.layout === modelData
+                                    onClicked: win.change("bar","layout",modelData)
+                                }
+                            }
+                        }
+                        Row {
+                            spacing: 14
+                            LabelText { height: 28; text: "Dock" }
+                            Action {
+                                height: 28
+                                text: win.pinsOpen ? "Done arranging" : "Arrange pins"
+                                onClicked: win.pinsOpen = !win.pinsOpen
+                            }
+                        }
+                        Column {
+                            visible: win.pinsOpen
+                            spacing: 4
+                            Repeater {
+                                model: {
+                                    const pins = win.draft?.dock.pins ?? []
+                                    return pins.concat(win.actions.filter(key => !pins.includes(key)))
+                                }
+                                Row {
+                                    id: pin
+                                    required property int index
+                                    required property string modelData
+                                    readonly property var pins: win.draft?.dock.pins ?? []
+                                    readonly property bool pinned: index < pins.length
+                                    function move(offset) {
+                                        const next = pins.slice()
+                                        next.splice(index,1)
+                                        next.splice(index+offset,0,modelData)
+                                        win.change("dock","pins",next)
+                                    }
+                                    spacing: 4
+                                    LabelText { width: 110; height: 32; text: win.names[win.actions.indexOf(pin.modelData)] }
+                                    Action {
+                                        text: pin.pinned ? "Unpin" : "Pin"
+                                        enabled: !pin.pinned || pin.pins.length > 1
+                                        opacity: enabled ? 1 : .4
+                                        onClicked: win.change("dock","pins",pin.pinned ?
+                                            pin.pins.filter(key => key !== pin.modelData) : pin.pins.concat(pin.modelData))
+                                    }
+                                    Action {
+                                        width: 40; text: "↑"
+                                        visible: pin.pinned
+                                        enabled: pin.index > 0
+                                        opacity: enabled ? 1 : .4
+                                        onClicked: pin.move(-1)
+                                    }
+                                    Action {
+                                        width: 40; text: "↓"
+                                        visible: pin.pinned
+                                        enabled: pin.index < pin.pins.length-1
+                                        opacity: enabled ? 1 : .4
+                                        onClicked: pin.move(1)
+                                    }
+                                }
+                            }
+                        }
+                        Flow {
+                            width: parent.width; spacing: 4
+                            Repeater {
+                                model: ["intelligent","always","auto","off"]
+                                Action {
+                                    required property string modelData
+                                    required property int index
+                                    text: ["Smart","Always","Auto","Off"][index]
+                                    chosen: win.draft?.dock.visibility === modelData
+                                    onClicked: win.change("dock","visibility",modelData)
+                                }
+                            }
+                        }
+                        LabelText { text: "Dock icon size" }
+                        Row {
+                            spacing: 6
+                            Repeater {
+
+                                model: ["small","medium","large"]
+                                Action {
+                                    required property string modelData
+                                    text: modelData[0].toUpperCase()+modelData.slice(1)
+                                    chosen: win.draft?.dock.size === modelData
+                                    onClicked: win.change("dock","size",modelData)
+                                }
+                            }
+                        }
+                        Action {
+                            text: "Automatic colours    " + (win.automatic ? "On" : "Off")
+                            chosen: win.automatic
+                            onClicked: win.change("palette","mode",win.automatic ? "neutral" : "wallpaper")
+                        }
+                        LabelText { text: win.locked ? "Accent locked    " + win.locked : "Pick a colour to lock the accent" }
+                        Row {
+                            spacing: 9
+                            Repeater {
+                                model: ["#FF4545","#ffa632","#90f2c0","#538cff","#c998ff"]
+                                Action {
+                                    required property string modelData
+                                    width: 31; height: 31
+                                    background: Rectangle {
+                                        radius: 16; color: parent.modelData
+                                        border.width: win.locked === parent.modelData || parent.visualFocus ? 3 : 0
+                                        border.color: win.ink
+                                    }
+                                    onClicked: win.change("palette","locks",{accent:modelData})
+                                }
+                            }
+                            Action { text: "Unlock"; onClicked: win.change("palette","locks",{}) }
+                        }
                     }
                 }
             }

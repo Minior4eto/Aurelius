@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Item {
     id: bar
@@ -12,7 +15,89 @@ Item {
     readonly property bool split: layout === "split" && width >= 600
     readonly property bool islands: minimal || layout === "islands" || layout === "split"
     readonly property bool compact: minimal || width < 900
-    readonly property bool power: prefs?.power === "on" && !minimal
+    readonly property var names: ({ram:"Memory", disk:"Storage", volume:"Audio", power:"Battery",
+                                   scene:"Scene", agents:"Agents"})
+    readonly property var order: prefs?.order ?? []
+    readonly property int divider: order.indexOf("clock")
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker { objects: bar.sink ? [bar.sink] : [] }
+    readonly property var audio: sink?.audio
+    readonly property var battery: UPower.displayDevice
+    property string memory: "–"
+    property string disk: "–"
+    readonly property var values: ({
+        ram: "RAM " + memory,
+        disk: "Disk " + disk,
+        volume: !audio ? "Audio –" : audio.muted ? "Muted" : "Vol " + Math.round(audio.volume*100) + "%",
+        power: battery?.isPresent && battery.isLaptopBattery ? "Bat " + Math.round(battery.percentage*100) + "%" : "Bat –",
+        agents: "✳ Claude –  ›_ Codex –",
+        scene: shell.night ? "☾ Moonrise" : "☀ Daybreak"
+    })
+    readonly property bool inspecting: shell.editing && shell.modulesOpen
+    function wanted(key) {
+        return shell.visible && (inspecting || leftKeys.includes(key) || rightKeys.includes(key))
+    }
+    FileView {
+        id: mem
+        path: "/proc/meminfo"
+        onLoaded: {
+            const data = text()
+            const total = data.match(/MemTotal:\s+(\d+)/)
+            const free = data.match(/MemAvailable:\s+(\d+)/)
+            bar.memory = total && free ? Math.round((total[1]-free[1])*1024/1000000) + " MB" : "–"
+        }
+        onLoadFailed: bar.memory = "–"
+    }
+    Timer {
+        interval: 10000; repeat: true; triggeredOnStart: true
+        running: bar.wanted("ram")
+        onTriggered: mem.reload()
+    }
+    Process {
+        id: usage
+        command: ["df","-P","/"]
+        stdout: StdioCollector {
+            onStreamFinished: bar.disk = text.match(/\d+%/)?.[0] ?? "–"
+        }
+        onExited: code => { if (code !== 0) bar.disk = "–" }
+    }
+    Timer {
+        interval: 60000; repeat: true; triggeredOnStart: true
+        running: bar.wanted("disk")
+        onTriggered: usage.running = true
+    }
+
+    // Allocate each side independently. Keep the clock and controls reachable.
+    function group(first, space) {
+        if (minimal) return []
+        const keys = first ? order.slice(0,divider) : order.slice(divider+1)
+        let result = []
+        for (const key of keys) {
+            if (prefs[key] !== "on") continue
+            const length = Math.ceil(metrics.advanceWidth(values[key])) + 14
+            if (length <= space) {
+                result.push(key)
+                space -= length
+            }
+        }
+        return result
+    }
+    FontMetrics { id: metrics; font.pixelSize: 13 }
+    readonly property real side: (width-time.width)/2 - 44
+    readonly property var leftKeys: group(true, compact ? 0 : side-(shell.workspace > 5 ? 244 : 212))
+    readonly property var rightKeys: group(false, side-72)
+    readonly property bool overflow: !minimal && order.some(key => prefs[key] === "on"
+        && !leftKeys.includes(key) && !rightKeys.includes(key))
+    component Reading: Caption {
+        required property string modelData
+        text: bar.values[modelData]
+        font.pixelSize: 13
+        HoverHandler { id: hoverReading; cursorShape: Qt.PointingHandCursor }
+        ToolTip.visible: hoverReading.hovered
+        ToolTip.delay: 350
+        ToolTip.text: bar.names[modelData] + "  ·  Edit modules"
+        TapHandler { onTapped: bar.shell.editModules() }
+    }
     visible: !!prefs
     x: layout === "full" ? 0 : 16
     y: x ? 9 : 0
@@ -92,13 +177,8 @@ Item {
                 }
             }
         }
-        Rule { visible: agents.visible }
-        Caption {
-            id: agents
-            visible: !bar.compact && bar.prefs?.agents === "on"
-            text: bar.width > 1050 ? "✳  Claude  –     ›_  Codex  –" : "✳  –    ›_  –"
-            width: Math.min(implicitWidth,Math.max(0,bar.width/2 - 370))
-        }
+        Rule { visible: bar.leftKeys.length > 0 }
+        Repeater { model: bar.leftKeys; Reading {} }
     }
     Caption {
         id: time
@@ -114,19 +194,13 @@ Item {
         anchors.rightMargin: 14
         height: parent.height
         spacing: 12
+        Repeater { model: bar.rightKeys; Reading {} }
         Caption {
-            visible: !bar.compact
-            text: bar.shell.night ? "☾   Moonrise" : "☀   Daybreak"
+            visible: bar.overflow && bar.width > 330
+            text: "•••"
+            TapHandler { onTapped: bar.shell.editModules() }
         }
-        Rule { visible: !bar.compact }
-        Caption { visible: bar.power && bar.width > 480; text: "Power  –" }
-        Rectangle {
-            visible: bar.power
-            anchors.verticalCenter: parent.verticalCenter
-            width: 20; height: 10; radius: 3
-            color: "transparent"; border.color: bar.shell.ink
-            Rectangle { x: 21; y: 3; width: 2; height: 4; color: bar.shell.ink }
-        }
+        Rule { visible: bar.rightKeys.length > 0 }
         Caption {
             text: "⚙"
             font.pixelSize: 19

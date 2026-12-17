@@ -97,7 +97,7 @@ Dock.qml offers Appearance, Foot, Calendar and a scene preview.
 Use Arrange pins to hide or restore actions and the arrows to reorder
 them. Keep at least one action or choose Off to hide the whole dock.
 Smart collapses when the focused workspace has more than one window,
-including this preview. Auto collapses even when alone. Hover the
+including this preview. Auto collapses even when alone. Click the
 bottom handle or press Ctrl+D with the preview focused to reveal it.
 The dock lives inside the preview and reserves no desktop area.
 
@@ -124,10 +124,53 @@ and recalled it with Ctrl+D. Reordered pins in the editor, checked the
 order in the CLI and undid the change. Expanding pins originally scrolled
 Save out of view. The fixed footer stayed visible on retest.
 
-Mouse-only paths including workspace clicks and edge hover still need
-hands-on review. The dock supports four fixed actions. Arbitrary app
+See the pointer retest below. The dock supports four fixed actions. Arbitrary app
 pins, module dragging, hardware data and real desktop integration remain
-open. No new reboot, rebuild or idle benchmark. Next test workspace
-clicks and dock actions with a pointer before adding more modules.
+open. No new reboot, rebuild or idle benchmark.
 Stop the preview and revert this change to remove the feature. Use a
 fresh preview root with the earlier writer because it rejects new fields.
+
+## Modules and live readings · 17 December 2026
+
+Click a reading, the overflow dots or the gear and Modules. In
+desktop/preview/Modules.qml, drag a row above the clock to put it on
+the left or below for the right. Toggle rows independently. The clock
+stays anchored and its button switches the date. Save persists the order
+through tools/settings.py. Escape cancels. The preview keeps the chosen
+order when space runs out and exposes hidden readings in Modules.
+The Appearance tab also changes icon size in Dock.qml.
+
+```sh
+cd ~/studio
+bash tools/preview.sh get bar.order
+bash tools/preview.sh set bar.order agents,clock,scene,disk,ram,volume,power
+bash tools/preview.sh undo
+bash tools/preview.sh set bar.volume off
+bash tools/preview.sh undo
+bash tools/preview.sh set dock.size large
+bash tools/preview.sh undo
+```
+
+All seven keys must appear once in bar.order. The CLI uses commas
+and the file uses an array. Visibility uses on or off for bar.ram,
+bar.scene, bar.disk and bar.volume alongside the original switches.
+dock.size accepts small, medium and large. Existing previews gain
+defaults in memory. To revert the implementation stop the preview,
+revert the change and use a fresh preview root with the old writer.
+
+Bar.qml reads guest MemTotal minus MemAvailable in decimal MB every
+10 seconds and root filesystem usage from df every minute when shown
+or inspected. PipeWire provides output volume and mute state. UPower
+provides battery state when available. Agent limits remain unavailable.
+This preview does not measure host hardware or change power policy.
+
+All 12 settings tests passed locally and in KVM. Dragged RAM across
+the clock, saved, verified the CLI order and undid it. Verified 16%
+root use and 40% volume against guest commands. No guest battery.
+Clicked workspace 2 and returned to 1. Tested large and medium dock
+icons, launched Foot from the dock and recalled the dock by clicking
+its handle beside Foot. Hover alone sometimes failed to keep it open
+under virtual pointer input. Click or use Ctrl+D with preview focus.
+The installed service still answered ping. No new reboot, rebuild
+or controlled idle measurements. Milestone one remains open.
+Next check hover on a physical pointer before expanding dock actions.

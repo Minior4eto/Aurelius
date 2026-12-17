@@ -24,9 +24,23 @@ class Settings(unittest.TestCase):
         for layout in ("full", "islands", "split", "minimal", "floating"):
             self.assertEqual(self.run_tool("set", "bar.layout", layout).returncode, 0)
             state = json.loads(self.path.read_text())
-            self.assertEqual(state["bar"], dict(height=32, layout=layout,
+            self.assertEqual({k: state["bar"][k] for k in ("height", "layout", "agents", "date", "power")},
+                             dict(height=32, layout=layout,
                                                 agents="off", date="off", power="off"))
             self.assertEqual(state["dock"]["visibility"], "off")
+
+    def test_module_groups(self):
+        order = "disk,agents,clock,volume,scene,ram,power"
+        for key, value in (("bar.order", order), ("bar.volume", "off"), ("dock.size", "large"),
+                           ("bar.layout", "split")):
+            self.assertEqual(self.run_tool("set", key, value).returncode, 0)
+        before = self.path.read_bytes()
+        for bad in (order + ",ram", order.replace("ram", "volume"), order.replace("clock", "foo"), ""):
+            self.assertEqual(self.run_tool("set", "bar.order", bad).returncode, 1)
+        self.assertEqual(self.run_tool("set", "dock.size", "huge").returncode, 1)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.run_tool("get", "bar.order").stdout.strip(), order)
+        self.assertEqual(self.run_tool("get", "bar.volume").stdout.strip(), "off")
 
     def test_dock_pins(self):
         order = "scene,terminal,calendar"

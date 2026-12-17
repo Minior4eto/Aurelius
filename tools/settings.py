@@ -10,19 +10,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+ORDER = ("ram", "agents", "clock", "scene", "disk", "volume", "power")
 PINS = ("appearance", "terminal", "calendar", "scene")
 DEFAULTS = {
     "schemaVersion": 1,
-    "bar": {"height": 34, "layout": "floating", "agents": "on", "date": "on", "power": "on"},
-    "dock": {"visibility": "intelligent", "pins": list(PINS)},
+    "bar": {"height": 34, "layout": "floating", "agents": "on", "date": "on", "power": "on",
+            "order": list(ORDER), "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
+    "dock": {"visibility": "intelligent", "pins": list(PINS), "size": "medium"},
     "wallpaper": {"source": "dawn"},
     "palette": {"mode": "wallpaper", "locks": {}},
 }
 CHOICES = {
     "bar.layout": ("floating", "full", "islands", "split", "minimal"),
-    "bar.agents": ("on", "off"),
-    "bar.date": ("on", "off"),
-    "bar.power": ("on", "off"),
+    **{f"bar.{key}": ("on", "off") for key in (*ORDER, "date") if key != "clock"},
+    "dock.size": ("small", "medium", "large"),
     "dock.visibility": ("intelligent", "always", "auto", "off"),
     "wallpaper.source": ("dawn", "night"),
     "palette.mode": ("wallpaper", "neutral"),
@@ -38,6 +39,10 @@ def validate(data):
     for section in ("wallpaper", "palette", "bar", "dock"):
         if not isinstance(data[section], dict) or set(data[section]) != set(DEFAULTS[section]):
             raise ValueError(f"Check the {section} fields")
+    order = data["bar"]["order"]
+    if (not isinstance(order, list) or len(order) != len(ORDER)
+            or not all(item in order for item in ORDER)):
+        raise ValueError("Bar order must include each module and the clock exactly once")
     pins = data["dock"]["pins"]
     if (not isinstance(pins, list) or not pins or any(pin not in PINS for pin in pins)
             or len(set(pins)) != len(pins)):
@@ -65,8 +70,11 @@ def load(path):
         data.setdefault("dock", DEFAULTS["dock"].copy())
         if isinstance(data["dock"], dict):
             data["dock"].setdefault("pins", list(PINS))
+            data["dock"].setdefault("size", "medium")
         if isinstance(data.get("bar"), dict):
-            for name in ("agents", "date", "power"):
+            for name in (*ORDER, "date", "order"):
+                if name == "clock":
+                    continue
                 data["bar"].setdefault(name, DEFAULTS["bar"][name])
     return validate(data)
 
@@ -126,8 +134,9 @@ def edit(data, args, backup):
     if len(args) != 3 or args[0] != "set":
         raise ValueError(__doc__)
     _, key, raw = args
-    if key == "dock.pins":
-        updated["dock"]["pins"] = raw.split(",")
+    if key in ("dock.pins", "bar.order"):
+        section, name = key.split(".")
+        updated[section][name] = raw.split(",")
     elif key == ACCENT:
         updated["palette"]["locks"] = {} if raw == "auto" else {"accent": raw}
     elif key in CHOICES or key == "bar.height":
@@ -150,8 +159,9 @@ def execute(args, root):
             print(json.dumps(data, indent=2))
         elif len(args) == 2 and args[0] == "get":
             key = args[1]
-            if key == "dock.pins":
-                print(",".join(data["dock"]["pins"]))
+            if key in ("dock.pins", "bar.order"):
+                section, name = key.split(".")
+                print(",".join(data[section][name]))
             elif key == ACCENT:
                 print(data["palette"]["locks"].get("accent", "auto"))
             elif key in CHOICES or key == "bar.height":

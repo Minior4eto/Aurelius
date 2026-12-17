@@ -11,7 +11,9 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 In the Aurelius guest, run `bash tools/preview.sh` from the reviewed
 checkout. Open the gear to try two gradient landscapes, adjust bar height
 and lock an accent. Switch among five layouts, hide modules and arrange
-the four preview dock actions. Click the clock for a calendar. [Preview instructions and results](docs/preview.md)
+the four preview dock actions. Click the clock for a calendar. Click a live RAM,
+storage or volume reading to open Modules and drag rows across the clock.
+Appearance offers three dock sizes. [Preview instructions and results](docs/preview.md)
 cover the isolated settings, keyboard controls, stop and undo commands.
 The installed session remains windowless. Milestone one stays open.
 
