@@ -224,3 +224,27 @@ toggle Date, change tabs and cancel. Check the original config remains.
 Save Daybreak and undo. Compare the volume and mute state before and
 after with `wpctl get-volume @DEFAULT_AUDIO_SINK@`. To remove the panel
 revert the change and rebuild or choose generation 10.
+
+## Local photo colours · 21 December 2026
+
+Choose an image under Controls and leave Colours on Automatic.
+The four swatches show the panel, text, suggested accent and active
+accent in order. Pick an accent in Appearance and switch images to
+keep the last swatch fixed. Unlock to use the suggestion again.
+Neutral mode uses the existing neutral surface. Cancel discards the
+draft. Save and then run `aurelius-settings undo` to test reversal.
+
+Desktop.qml creates a Quickshell ColorQuantizer for each successfully
+loaded photo. Palette.js groups samples by hue, favours saturated colours
+and chooses a light or dark surface from the sample brightness. The
+result stays in memory. An empty sample uses dark neutral tones.
+A missing image keeps Daybreak. Sampling covers the whole image, so
+panoramas can contribute colours outside the visible crop. Region-based
+contrast checks and a reusable image cache remain open.
+
+Run `node tests/palette.cjs` to test hue wraparound, grey fallback and
+black or white text selection. In the guest, try both a light and dark
+image, change to a grey one and move a test file away before restarting.
+For a narrow screen check the compact control centre and grid-only
+calendar. Landscape.qml scales both built-in scenes uniformly around
+the sun or moon. Revert and rebuild or boot generation 11 to undo.

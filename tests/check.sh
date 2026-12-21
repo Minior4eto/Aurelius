@@ -23,3 +23,8 @@ print('Offline checks passed. Nix evaluation and boot are separate.')
 PY
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 bash tests/media-size.sh
+if command -v node >/dev/null; then
+    node tests/palette.cjs
+else
+    echo 'Palette unit tests skipped (node unavailable)'
+fi

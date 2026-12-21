@@ -12,7 +12,11 @@ Canvas {
     onPaint: {
         const c = getContext("2d")
         c.reset()
-        c.scale(width / 1280, height / 800)
+        // Fill without stretching. Keep the sun or moon at the same relative position.
+        const xSun = night ? 422 : 788
+        const scale = Math.max(width/1280, height/800)
+        c.translate((width-1280*scale)*xSun/1280, (height-800*scale)*.42)
+        c.scale(scale,scale)
         let seed = night ? 214 : 8723
         function rand() { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
         function wash(y, end, a, b) {
@@ -28,7 +32,6 @@ Canvas {
             for(let i=0;i<500;i++)
                 disc(rand()*1280,rand()*385,rand()*1.25,"#b2e5fcff")
         }
-        const xSun = night ? 422 : 788
         let glow = c.createRadialGradient(xSun,292,60,xSun,292,320)
         glow.addColorStop(0,night ? "#6699dfff" : "#afffffca")
         glow.addColorStop(1,"transparent")

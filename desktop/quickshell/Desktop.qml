@@ -1,4 +1,5 @@
 import QtQuick
+import "Palette.js" as Palette
 import QtQuick.Controls
 import QtQuick.Dialogs
 import Quickshell
@@ -154,7 +155,28 @@ Scope {
     readonly property bool imageReady: photo.status === Image.Ready
     readonly property bool night: draft?.wallpaper.source === "night"
     readonly property bool automatic: draft?.palette.mode !== "neutral"
-    readonly property var scene: night ? moon : sun
+    // Give each selection its own sampler so late results cannot recolour another scene.
+    Instantiator {
+        id: sampler
+        model: win.imageReady ? [photo.source.toString()] : []
+        delegate: ColorQuantizer {
+            required property string modelData
+            depth: 4
+            rescaleSize: 64
+            source: modelData
+        }
+    }
+    QtObject {
+        id: tones
+        readonly property var sample: Palette.analyse(sampler.object?.colors ?? [])
+        readonly property real h: sample.hue
+        readonly property real s: sample.strength
+        readonly property color sky: Qt.hsla(h,.46*s,sample.dark ? .21 : .79,1)
+        readonly property color ink: Qt.hsla(h,.48*s,.095,1)
+        readonly property color ridge: Qt.hsla(h,.63*s,sample.dark ? .40 : .30,1)
+        readonly property color mist: Qt.hsla(h,.82*s,sample.dark ? .81 : .95,1)
+    }
+    readonly property var scene: imageReady && automatic ? tones : night ? moon : sun
     readonly property bool dark: automatic && scene.sky.hslLightness < .5
     readonly property color ink: dark ? "#f4fbff" : "#241c29"
     readonly property color glass: Qt.alpha(automatic
@@ -166,10 +188,7 @@ Scope {
     readonly property color derived: automatic ? (dark ? scene.mist : Qt.darker(scene.ridge,1.35)) : "#505674"
     readonly property string locked: draft?.palette.locks.accent ?? ""
     readonly property color accent: locked || derived
-    function onColour(col) {
-        function linear(x) { return x < .04045 ? x/12.92 : Math.pow((x+.055)/1.055,2.4) }
-        return .2126*linear(col.r)+.7152*linear(col.g)+.0722*linear(col.b) > .179 ? "black" : "white"
-    }
+    function onColour(col) { return Palette.foreground(col) }
     function cancel() {
         reset()
         editing = false
@@ -212,7 +231,8 @@ Scope {
             fillMode: Image.PreserveAspectCrop
             autoTransform: true
             clip: true
-            visible: win.imageReady
+            opacity: win.imageReady ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
         }
         component LabelText: Text {
             color: win.ink
@@ -440,7 +460,12 @@ Scope {
                     x: 4
                     spacing: 9
                     width: parent.width-8
-                    ControlCentre { width: parent.width; bar: stage.desktopBar; visible: win.page === 0 }
+                    ControlCentre {
+                        width: parent.width
+                        bar: stage.desktopBar
+                        compact: stage.height < 720
+                        visible: win.page === 0
+                    }
                     Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
                     Column {
                         visible: win.page === 1

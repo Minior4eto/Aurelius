@@ -6,7 +6,8 @@ Column {
     required property var bar
     readonly property var shell: bar.shell
     readonly property var audio: shell.layered ? bar.audio : null
-    spacing: 12
+    required property bool compact
+    spacing: compact ? 8 : 12
 
     component Heading: Text {
         color: centre.shell.ink
@@ -18,7 +19,7 @@ Column {
         required property bool active
         required property string glyph
         width: (centre.width-10)/2
-        height: 74
+        height: centre.compact ? 60 : 74
         hoverEnabled: true
         background: Rectangle {
             radius: 16
@@ -73,7 +74,7 @@ Column {
                 id: sceneButton
                 required property string modelData
                 readonly property bool selected: centre.shell.draft?.wallpaper.source === modelData
-                width: (centre.width-10)/2; height: 124
+                width: (centre.width-10)/2; height: centre.compact ? 92 : 124
                 padding: 5
                 text: modelData === "night" ? "Moonrise" : "Daybreak"
                 hoverEnabled: true
@@ -107,11 +108,24 @@ Column {
             }
         }
     }
-    Heading {
+    Row {
         visible: !!centre.shell.imagePath
-        width: parent.width; elide: Text.ElideMiddle
-        text: centre.shell.imageStatus
-        font.pixelSize: 12
+        width: parent.width; spacing: 6
+        Heading {
+            width: parent.width-104; height: 20; elide: Text.ElideMiddle
+            verticalAlignment: Text.AlignVCenter
+            text: centre.shell.imageStatus
+            font.pixelSize: 12
+        }
+        Repeater {
+            model: centre.shell.imageReady ? [centre.shell.glass, centre.shell.ink,
+                centre.shell.derived, centre.shell.accent] : []
+            Rectangle {
+                required property color modelData
+                width: 20; height: 20; radius: 10
+                color: modelData; border.color: centre.shell.rim
+            }
+        }
     }
     Grid {
         columns: 2; spacing: 10

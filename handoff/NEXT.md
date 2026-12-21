@@ -1,5 +1,18 @@
 # Resume Aurelius desktop design
 
+## 21 December · Generation 12
+
+The installed desktop passed the locked guest build, switch and native
+checks. See [photo palette tests](../docs/preview.md). Verified warm,
+cool, neutral and missing images, a red lock, a compact 400×640 panel
+and the narrow calendar. Restored 1280×800 and Moonrise. The previous
+source is in /etc/aurelius-gen11.
+
+A staging shell crashed on IPC exit after live reload and display rotation.
+The trace showed Qt shortcut destruction. A clean staging exit and
+installed service restarts passed. The cause remains open. Check reboot,
+then continue with the depth clock and regional contrast checks.
+
 ## 21 December · Generation 11
 
 The control centre is active. The locked guest build, switch, installed

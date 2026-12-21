@@ -1,0 +1,20 @@
+// Exercise the same dependency-free functions imported by the QML shell.
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const vm = require("node:vm")
+const palette = {}
+vm.runInNewContext(fs.readFileSync(__dirname + "/../desktop/quickshell/Palette.js","utf8"),palette)
+const grey = x => ({r:x,g:x,b:x,hslHue:-1})
+assert.equal(palette.analyse([]).strength,0)
+assert.equal(palette.analyse([grey(.7)]).dark,false)
+assert.equal(palette.analyse([grey(.2)]).dark,true)
+assert.equal(palette.analyse([grey(.2),grey(.9)]).strength,0)
+const red = hslHue => ({r:.9,g:.1,b:.1,hslHue})
+const teal = {r:0,g:.8,b:.8,hslHue:.5}
+assert.equal(palette.analyse([red(.99),red(.01),teal]).hue,0)
+assert.equal(palette.analyse([teal,teal,red(.1)]).hue,.5)
+assert.equal(palette.foreground({r:1,g:0,b:0}),"black")
+assert.equal(palette.foreground({r:0,g:0,b:1}),"white")
+assert.equal(palette.foreground(grey(.46)),"white")
+assert.equal(palette.foreground(grey(.47)),"black")
+console.log("Palette checks passed")

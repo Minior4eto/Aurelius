@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import "Palette.js" as Palette
 
 Button {
     id: chip
@@ -18,7 +19,7 @@ Button {
         id: label
         text: chip.text
         font.pixelSize: 13
-        color: chip.chosen ? (chip.tint.hslLightness > .58 ? "#101020" : "white") : chip.ink
+        color: chip.chosen ? Palette.foreground(chip.tint) : chip.ink
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

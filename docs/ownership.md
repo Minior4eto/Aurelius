@@ -64,8 +64,8 @@ aurelius-settings get wallpaper.source
 aurelius-settings undo
 ```
 
-Desktop.qml crops the image to fill the screen. Photos use Daybreak
-colours until sampling is implemented. Accent locks still apply.
+Desktop.qml crops the image to fill the screen. Palette.js derives colours
+from local images in Automatic mode. Accent locks still apply.
 The writer checks readability and extension. Qt checks decoding.
 If a saved image fails to load, Daybreak stays visible and the path
 remains editable. Choose another image or save a built-in scene.
