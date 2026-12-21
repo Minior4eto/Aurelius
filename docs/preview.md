@@ -248,3 +248,16 @@ image, change to a grey one and move a test file away before restarting.
 For a narrow screen check the compact control centre and grid-only
 calendar. Landscape.qml scales both built-in scenes uniformly around
 the sun or moon. Revert and rebuild or boot generation 11 to undo.
+
+## Startup contrast · 21 December 2026
+
+Desktop.qml loads the saved scene before enabling the 250 ms crossfade.
+During a scene change the depth clock waits until its matching background
+is at least 75% visible. The photo clock follows the photo opacity.
+These are presentation details. No new preference or service is required.
+
+To check, save Moonrise, restart Quickshell and watch the first visible
+clock. Switch to Daybreak and back. The white clock should not appear
+against the peach sky, and the background should stay visible between
+scenes. Keeping the lower landscape ready avoids a blank frame while
+its canvas paints. Revert the change and rebuild to undo.

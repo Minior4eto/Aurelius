@@ -140,6 +140,7 @@ Scope {
                 if (!keepDraft) win.revision = state.revision
                 win.error = conflict ? "Changed elsewhere. Cancel to see the saved version." : ""
                 if (!keepDraft) win.reset()
+                if (!stage.transitionsReady) Qt.callLater(() => stage.transitionsReady = true)
                 if (win.saving) win.editing = false
             }
         }
@@ -213,13 +214,18 @@ Scope {
         anchors.centerIn: parent
         width: win.layered ? parent.width : Math.min(parent.width, parent.height * 1.6)
         height: win.layered ? parent.height : width / 1.6
+        // The first settings read selects the initial scene without a transition.
+        property bool transitionsReady: false
         Landscape { id: sun; night: false; anchors.fill: parent }
         Landscape {
             id: moon
             night: true
             anchors.fill: parent
             opacity: win.night ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on opacity {
+                enabled: stage.transitionsReady
+                NumberAnimation { duration: 250 }
+            }
         }
         Image {
             id: photo
@@ -236,6 +242,9 @@ Scope {
         }
         DepthClock {
             anchors.fill: parent
+            // Only reveal the new digits once their matching background dominates.
+            opacity: win.imageReady ? photo.opacity :
+                Math.max(0, ((win.night ? moon.opacity : 1-moon.opacity) - .75)*4)
             landscape: win.night ? moon : sun
             now: clock.date
             mode: win.draft?.wallpaper.depth ?? "auto"
