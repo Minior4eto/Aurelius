@@ -1,6 +1,6 @@
 # Baselines
 
-No complete desktop run yet. On each of three cold boots log into the normal
+On each of three cold boots log into the normal
 desktop. With Python 3 available, run from the project directory immediately
 after login, using a distinct filename per environment, stage and boot.
 
@@ -73,3 +73,42 @@ settings additions showed no measurable extra cost. UPower starts on
 demand and was inactive while sampling. There is no bar, lock daemon or
 swap yet, so this does not close milestone one. It says nothing about
 the laptop.
+
+## 2026-12-21 · Generation 15 native desktop
+
+The installed KVM guest at [35ec384](https://github.com/Minior4eto/Aurelius/commit/35ec384cbe61f440f528416160eee67dad93768f)
+passed all 36 readings. The median across the three runs was 878,153,728
+bytes. The peak left 120,097,280 bytes below the decimal 1 GB limit.
+
+| Cold boot | Median bytes | Maximum bytes | Peak excess | Swap used |
+|---|---:|---:|---:|---:|
+| 1 | 879,874,048 | 879,902,720 | 0 | 0 |
+| 2 | 878,153,728 | 878,186,496 | 0 | 0 |
+| 3 | 876,556,288 | 876,584,960 | 0 | 0 |
+
+Each run started from a powered-off guest with two virtual CPUs, 4096 MiB
+RAM and VirtIO graphics. The display ran at 1280×800 and 74.994 Hz.
+After each run eglinfo reported llvmpipe with LLVM 21.1.8. The desktop
+used Moonrise, automatic colours, the depth clock, 32 px Islands bar,
+89% opacity, 10 px corners and Smart dock. Quickshell, PipeWire,
+WirePlumber, DHCP and the firewall were active. The guest uses swaylock
+on demand and has no separate lock daemon. It has no swap or battery.
+Brightness, power profile and discharge measurements do not apply.
+
+To repeat, power on, sign in on tty1 and run `exec start-hyprland`.
+From the guest checkout, check `bash tests/desktop.sh` and that no
+application windows are open. Run the sampler above as a transient
+user service from a separate console. Use Python from the installed
+settings wrapper if Python is absent from PATH. Log out of the console
+before sampling. After six minutes repeat the desktop and service checks
+and retrieve the CSV. Shut down completely between runs. Leave caches
+alone. Keep the CSV files private.
+
+The recorded times were 300 through 355 seconds at five-second intervals
+on each boot. Memory is MemTotal minus MemAvailable inside the guest.
+The maximum was 163,749,888 bytes above the earlier generation 6
+maximum. That baseline lacked the native bar, dock and wallpaper.
+The difference includes all intervening changes. It cannot isolate
+one component. No system or user units failed at the end of the runs.
+This result covers the current guest workload only. Repeat when adding
+services and later on physical hardware.

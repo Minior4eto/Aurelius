@@ -40,7 +40,7 @@ measurements and any blockers. Keep visual choices open.
 - [ ] Build the minimal Quickshell bar with workspaces, clock, battery, network and audio. Show details on interaction.
 - [ ] Verify actual height changes after reload, logout, rebuild and reboot. Reject invalid input and verify restoration to 34.
 - [ ] Reproduce on a fresh VM. Retest keyboard navigation, terminal launch and previous-generation recovery.
-- [ ] Run the [full benchmark](../docs/measurements.md) on three cold boots. Wait five minutes, sample every five seconds for one minute and check all 36 values. Keep milestone one open until every criterion passes.
+- [x] Run the [full benchmark](../docs/measurements.md) on three cold boots. Wait five minutes, sample every five seconds for one minute and check all 36 values. Keep milestone one open until every criterion passes.
 
 ## Later milestones
 

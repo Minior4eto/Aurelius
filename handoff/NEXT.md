@@ -1,5 +1,18 @@
 # Resume Aurelius desktop design
 
+## 21 December · Generation 15
+
+Generation 15 is running Moonrise with the clock and original settings.
+The [startup change](../docs/preview.md) and [three cold boots](../docs/measurements.md)
+passed. To undo the code, boot generation 13 or revert 35ec384 and rebuild.
+Skip the intermediate generation 14, which showed a blank frame on switching
+to Daybreak. Matching earlier source is in /etc/aurelius-gen13.
+
+Milestone one stays open. Next verify network status and complete bar
+interactions, then repeat the desktop and recovery checks on a fresh
+disposable guest. Repeat the benchmark when the default workload changes.
+The owner's laptop remains untested.
+
 ## 21 December · Generation 13
 
 The depth clock is installed and visible on Moonrise. The previous

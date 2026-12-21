@@ -6,6 +6,13 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-21 · Native desktop memory in KVM
+
+Generation 15 passed the 1,000,000,000-byte idle limit on all 36
+readings across three cold boots. Peak use was 879,902,720 bytes
+with zero swap. See [measurements](docs/measurements.md) for the
+configuration, repeat procedure and limits of this result.
+
 ## 2026-12-21 · Startup contrast
 
 Moonrise opens directly on its night sky. Later scene changes retain
@@ -49,7 +56,7 @@ Save applies to the guest. Escape cancels a focused edit.
 Use [aurelius-settings](docs/ownership.md) for the same preferences.
 The [windowed preview](docs/preview.md) remains available for isolated
 experiments. Milestone one stays open pending fresh-guest reproduction
-and three cold boots measuring the native desktop.
+and remaining bar and recovery checks.
 
 ## 2026-12-16 · Hyprland guest testing
 
