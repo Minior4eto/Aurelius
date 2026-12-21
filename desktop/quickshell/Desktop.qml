@@ -62,7 +62,7 @@ Scope {
         anchors.right: win.editing || !!win.error
         margins.top: strip.implicitHeight + 10
         margins.right: anchors.right ? 16 : 0
-        implicitWidth: picker.visible ? 1 : win.error ? 350 : win.editing ? 336 : calendar.width
+        implicitWidth: picker.visible ? 1 : win.error ? 350 : win.editing ? editor.width : calendar.width
         implicitHeight: picker.visible ? 1 : Math.max(1, win.error ? notice.height : win.editing ? editor.height : calendar.height)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -77,10 +77,20 @@ Scope {
     property string error
     readonly property var actions: ["appearance","terminal","calendar","scene"]
     readonly property var names: ["Appearance","Terminal","Calendar","Switch scene"]
-    property bool modulesOpen
+    property int page: 1
+    readonly property bool modulesOpen: page === 2
+    onPageChanged: scroll.contentY = 0
+    function openControls() {
+        page = 0
+        editing = true
+    }
+    function pickImage() { picker.open() }
+    readonly property string imageStatus: !imagePath ? "Local PNG or JPEG"
+        : imageReady ? imagePath.split("/").pop()
+        : photo.status === Image.Error ? "Unavailable · Daybreak" : "Loading…"
     function editModules() {
         editing = true
-        modulesOpen = true
+        page = 2
         scroll.contentY = 0
     }
     property bool pinsOpen
@@ -88,7 +98,7 @@ Scope {
     onCalendarOpenChanged: if (calendarOpen && editing) calendarOpen = false
     onEditingChanged: {
         if (editing) calendarOpen = false
-        else { pinsOpen = false; modulesOpen = false }
+        else { pinsOpen = false; page = 1; scroll.contentY = 0 }
     }
     property bool editing
     property bool dirty: JSON.stringify(saved) !== JSON.stringify(draft)
@@ -179,6 +189,7 @@ Scope {
 
     Item {
         id: stage
+        readonly property alias desktopBar: bar
         parent: win.layered ? wallpaper.contentItem : preview.contentItem
         anchors.centerIn: parent
         width: win.layered ? parent.width : Math.min(parent.width, parent.height * 1.6)
@@ -210,6 +221,10 @@ Scope {
             elide: Text.ElideRight
         }
         component Action: Chip { ink: win.ink; tint: win.derived }
+        component Section: LabelText {
+            font { pixelSize: 14; weight: Font.DemiBold }
+            height: 28
+        }
         component Measure: Column {
             id: measure
             required property string key
@@ -218,7 +233,15 @@ Scope {
             required property int high
             property string unit: " px"
             width: parent.width
-            LabelText { text: measure.label + "    " + Math.round(slider.value) + measure.unit }
+            Item {
+                width: parent.width; height: 20
+                LabelText { text: measure.label }
+                LabelText {
+                    anchors.right: parent.right
+                    text: Math.round(slider.value) + measure.unit
+                    color: win.derived; font.bold: true
+                }
+            }
             Slider {
                 id: slider
                 height: 24
@@ -362,20 +385,53 @@ Scope {
         }
         Rectangle {
             id: editor
+            FileDialog {
+                id: picker
+                title: "Choose a local wallpaper"
+                nameFilters: ["Images (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"]
+                onAccepted: {
+                    const url = selectedFile.toString()
+                    if (url.startsWith("file:///"))
+                        win.change("wallpaper", "source", decodeURIComponent(url.slice(7)))
+                }
+            }
             parent: win.layered ? popover.contentItem : stage
             visible: win.editing && !picker.visible && (!win.layered || !win.error)
             anchors.right: parent.right
             anchors.rightMargin: win.layered ? 0 : bar.x
             y: win.layered ? 0 : bar.y + bar.height + 10
-            width: Math.min(336,bar.width)
-            height: Math.min(form.implicitHeight+92,stage.height-bar.height-bar.y-18)
+            width: Math.min(444,bar.width)
+            height: Math.min(form.implicitHeight+174,stage.height-bar.height-bar.y-18)
             radius: 22
             color: win.glass
-            border.color: win.edge
+            border.color: win.rim
+            LabelText {
+                x: 20; y: 17
+                text: "Control centre"
+                font { pixelSize: 21; weight: Font.DemiBold }
+            }
+            LabelText {
+                anchors.right: parent.right; anchors.rightMargin: 20; y: 23
+                text: win.dirty ? "Unsaved" : win.layered ? "Desktop" : "Preview"
+                color: win.derived
+            }
+            Row {
+                x: 20; y: 55; spacing: 6
+                Repeater {
+                    model: ["Controls","Appearance","Modules"]
+                    Action {
+                        required property int index
+                        required property string modelData
+                        width: (editor.width-52)/3
+                        text: modelData; chosen: win.page === index
+                        onClicked: win.page = index
+                    }
+                }
+            }
             Flickable {
                 id: scroll
                 anchors.fill: parent; anchors.margins: 16
-                anchors.bottomMargin: 70
+                anchors.topMargin: 104; anchors.bottomMargin: 66
                 clip: true
                 ScrollBar.vertical: ScrollBar {}
                 contentHeight: form.implicitHeight
@@ -384,53 +440,24 @@ Scope {
                     x: 4
                     spacing: 9
                     width: parent.width-8
-                    Row {
-                        spacing: 8
-                        Action { text: "Appearance"; chosen: !win.modulesOpen; onClicked: win.modulesOpen = false }
-                        Action { text: "Modules"; chosen: win.modulesOpen; onClicked: win.editModules() }
-                    }
-                    LabelText { text: win.dirty ? "Preview   ·   Saved height " + win.saved.bar.height + " px" : win.layered ? "Saved   ·   Desktop" : "Saved   ·   Local preview" }
+                    ControlCentre { width: parent.width; bar: stage.desktopBar; visible: win.page === 0 }
                     Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
                     Column {
-                        visible: !win.modulesOpen
+                        visible: win.page === 1
                         width: parent.width
                         spacing: 9
-                        Row {
-                            spacing: 6
-                            Action { text: "Daybreak"; chosen: !win.night && !win.imagePath; onClicked: win.change("wallpaper","source","dawn") }
-                            Action { text: "Moonrise"; chosen: win.night; onClicked: win.change("wallpaper","source","night") }
-                        }
-                        FileDialog {
-                            id: picker
-                            title: "Choose a local wallpaper"
-                            nameFilters: ["Images (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"]
-                            onAccepted: {
-                                const url = selectedFile.toString()
-                                if (url.startsWith("file:///"))
-                                    win.change("wallpaper", "source", decodeURIComponent(url.slice(7)))
+                        Rectangle {
+                            width: parent.width; height: measures.implicitHeight+24
+                            radius: 16; color: Qt.alpha(win.ink,.055)
+                            Column {
+                                id: measures
+                                x: 16; y: 12; width: parent.width-32; spacing: 9
+                                Measure { key: "height"; label: "Bar height"; low: 24; high: 64 }
+                                Measure { key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
+                                Measure { key: "radius"; label: "Bar corners"; low: 0; high: 32 }
                             }
                         }
-                        Row {
-                            spacing: 6
-                            width: parent.width
-                            Action {
-                                id: browse
-                                text: "Choose image…"
-                                chosen: win.imageReady
-                                onClicked: picker.open()
-                            }
-                            LabelText {
-                                width: parent.width - browse.width - parent.spacing
-                                height: browse.height
-                                text: !win.imagePath ? "Local PNG or JPEG"
-                                    : win.imageReady ? win.imagePath.split("/").pop()
-                                    : photo.status === Image.Error ? "Unavailable · Daybreak" : "Loading…"
-                            }
-                        }
-                        Measure { key: "height"; label: "Bar height"; low: 24; high: 64 }
-                        Measure { key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
-                        Measure { key: "radius"; label: "Bar corners"; low: 0; high: 32 }
-                        LabelText { text: "Bar layout" }
+                        Section { text: "Bar layout" }
                         Flow {
                             width: parent.width; spacing: 5
                             Repeater {
@@ -445,7 +472,7 @@ Scope {
                         }
                         Row {
                             spacing: 14
-                            LabelText { height: 28; text: "Dock" }
+                            Section { text: "Dock" }
                             Action {
                                 height: 28
                                 text: win.pinsOpen ? "Done arranging" : "Arrange pins"
@@ -511,7 +538,7 @@ Scope {
                                 }
                             }
                         }
-                        LabelText { text: "Dock icon size" }
+                        Section { text: "Dock icon size" }
                         Row {
                             spacing: 6
                             Repeater {
@@ -525,10 +552,15 @@ Scope {
                                 }
                             }
                         }
-                        Action {
-                            text: "Automatic colours    " + (win.automatic ? "On" : "Off")
-                            chosen: win.automatic
-                            onClicked: win.change("palette","mode",win.automatic ? "neutral" : "wallpaper")
+                        Row {
+                            spacing: 14
+                            Section { text: "Accent" }
+                            Action {
+                                height: 28
+                                text: win.automatic ? "Automatic colours" : "Neutral colours"
+                                chosen: win.automatic
+                                onClicked: win.change("palette","mode",win.automatic ? "neutral" : "wallpaper")
+                            }
                         }
                         LabelText { text: win.locked ? "Accent locked    " + win.locked : "Pick a colour to lock the accent" }
                         Row {
@@ -556,11 +588,11 @@ Scope {
                 width: parent.width-40; height: 1; color: win.edge
             }
             Row {
-                x: 20; y: parent.height-50; spacing: 8
+                anchors.right: parent.right; anchors.rightMargin: 20; y: parent.height-48; spacing: 8
                 Action { text: "Cancel"; onClicked: win.cancel() }
                 Action {
                     id: apply
-                    text: "Save"; chosen: true
+                    text: "Save"; width: 92; chosen: true
                     enabled: !writer.running && !win.error && (!win.imagePath || win.imageReady
                         || win.imagePath === win.saved?.wallpaper.source)
                     opacity: enabled ? 1 : .5

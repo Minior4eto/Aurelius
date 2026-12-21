@@ -223,7 +223,7 @@ Item {
             MouseArea {
                 anchors.fill: parent; anchors.margins: -5
                 cursorShape: Qt.PointingHandCursor
-                onClicked: bar.shell.editing ? bar.shell.cancel() : bar.shell.editing = true
+                onClicked: bar.shell.editing ? bar.shell.cancel() : bar.shell.openControls()
             }
         }
     }

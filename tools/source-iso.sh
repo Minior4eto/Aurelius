@@ -9,7 +9,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 files=(flake.nix flake.lock hosts/qemu/default.nix home/default.nix modules/base.nix
        tests/guest.sh tests/guest.nix tools/check-guest.sh
-       desktop/quickshell/{shell,Desktop,Bar,Chip,Dock,Landscape,Modules}.qml
+       desktop/quickshell/{shell,Desktop,Bar,Chip,ControlCentre,Dock,Landscape,Modules}.qml
        tools/settings.py tests/desktop.sh)
 git diff --quiet HEAD -- "${files[@]}" || { echo 'Commit build inputs first' >&2; exit 1; }
 mkdir "$scratch/files"

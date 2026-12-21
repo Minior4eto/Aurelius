@@ -1,5 +1,16 @@
 # Resume Aurelius desktop design
 
+## 21 December · Generation 11
+
+The control centre is active. The locked guest build, switch, installed
+desktop checks, 15 host settings tests and media checks passed. Tested
+both scenes, picker cancellation, Date preview, Save and Undo, mute and
+volume. Restored Moonrise and 40% output. Generation 10 source is in
+/etc/aurelius-gen10. See [control centre](../docs/preview.md).
+
+Next check reboot and narrow panels, then sample local photos for shared
+colours. The depth clock and formal idle tests remain open.
+
 ## 21 December · Generation 10
 
 The calendar and glass pass is active in the VM. The locked guest build,

@@ -200,3 +200,27 @@ In KVM we viewed Daybreak and Moonrise, advanced from December 2026 to
 January 2027 and returned via the heading. Check the narrow layout
 separately. To undo, revert this visual change and rebuild, or select
 generation 9. There is no preferences migration.
+
+## Control centre · 21 December 2026
+
+Click the gear to open Controls. Right-click the bar or use the dock's
+Appearance button to go straight to the sliders. The tabs stay in view
+when scrolling. Modules still handles order and visibility.
+
+ControlCentre.qml draws the built-in landscapes as previews and offers
+a local image picker. The Colours tile alternates automatic and neutral
+palettes. Dock cycles through Smart, Always, Auto and Off. Date and
+Agents toggle their existing bar preferences. The date may still be
+hidden on narrow bars and in Minimal. Save commits the entire draft,
+including edits made on other tabs. Cancel discards it. Use
+`aurelius-settings undo` to reverse the last saved change.
+
+Volume and mute affect the current PipeWire output immediately. Change
+them back directly. They are separate from the preference draft and
+hidden in the windowed development preview. No new service is required.
+
+In the 1280×800 guest, test both scenes, open and cancel the picker,
+toggle Date, change tabs and cancel. Check the original config remains.
+Save Daybreak and undo. Compare the volume and mute state before and
+after with `wpctl get-volume @DEFAULT_AUDIO_SINK@`. To remove the panel
+revert the change and rebuild or choose generation 10.
