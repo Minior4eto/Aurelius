@@ -234,6 +234,15 @@ Scope {
             opacity: win.imageReady ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
         }
+        DepthClock {
+            anchors.fill: parent
+            landscape: win.night ? moon : sun
+            now: clock.date
+            mode: win.draft?.wallpaper.depth ?? "auto"
+            photo: win.imageReady
+            dark: win.imageReady ? tones.sample.dark : win.night
+            topInset: bar.y + bar.height
+        }
         component LabelText: Text {
             color: win.ink
             font.pixelSize: 13
@@ -470,7 +479,21 @@ Scope {
                     Column {
                         visible: win.page === 1
                         width: parent.width
-                        spacing: 9
+                        spacing: 7
+                        Flow {
+                            width: parent.width; spacing: 6
+                            Section { text: "Desktop clock"; height: 34; width: 114 }
+                            Repeater {
+                                model: ["auto","plain","off"]
+                                Action {
+                                    required property string modelData
+                                    required property int index
+                                    text: ["Depth","Plain","Off"][index]
+                                    chosen: (win.draft?.wallpaper.depth ?? "auto") === modelData
+                                    onClicked: win.change("wallpaper","depth",modelData)
+                                }
+                            }
+                        }
                         Rectangle {
                             width: parent.width; height: measures.implicitHeight+24
                             radius: 16; color: Qt.alpha(win.ink,.055)

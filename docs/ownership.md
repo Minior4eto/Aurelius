@@ -77,3 +77,30 @@ then save and log back in. Move the test file away and restart the
 shell. Check for Daybreak, change the bar height, and restore the file.
 Verify the image on the next launch. Run `bash tests/desktop.sh` with
 the preview closed.
+
+## Desktop clock
+
+Right-click the bar and use Appearance → Desktop clock. Preview Depth,
+Plain or Off, then Save or Cancel. The clock in the bar is independent.
+The shared writer in tools/settings.py accepts the same choices.
+
+```sh
+aurelius-settings get wallpaper.depth
+aurelius-settings set wallpaper.depth plain
+aurelius-settings undo
+```
+
+Depth maps to `auto` and is the default for existing configurations.
+Landscape.qml shares the two mountain outlines with DepthClock.qml.
+The clock clips its digits against those paths using the landscape's
+crop and scale. The existing minute clock drives the drawing. No
+additional timer or background process is needed.
+
+Local photos have no foreground mask. They use the plain clock with a
+contrast panel, as do portrait, short or very wide views. In extremely
+short views the desktop clock hides to leave room for the bar and dock.
+Check both built-in scenes and switch to a local image to see the fallback.
+
+Before booting generation 12, run `aurelius-settings set wallpaper.depth auto`
+in generation 13. The writer omits the default key on disk so the earlier
+writer can read the settings. Plain and Off require the newer writer.

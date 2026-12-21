@@ -17,7 +17,7 @@ DEFAULTS = {
     "bar": {"height": 34, "opacity": 94, "radius": 16, "layout": "floating", "agents": "on", "date": "on", "power": "on",
             "order": list(ORDER), "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
     "dock": {"visibility": "intelligent", "pins": list(PINS), "size": "medium"},
-    "wallpaper": {"source": "dawn"},
+    "wallpaper": {"source": "dawn", "depth": "auto"},
     "palette": {"mode": "wallpaper", "locks": {}},
 }
 RANGES = {"bar.height": (24, 64), "bar.opacity": (75, 100), "bar.radius": (0, 32)}
@@ -26,6 +26,7 @@ CHOICES = {
     **{f"bar.{key}": ("on", "off") for key in (*ORDER, "date") if key != "clock"},
     "dock.size": ("small", "medium", "large"),
     "dock.visibility": ("intelligent", "always", "auto", "off"),
+    "wallpaper.depth": ("auto", "plain", "off"),
     "wallpaper.source": ("dawn", "night"),
     "palette.mode": ("wallpaper", "neutral"),
 }
@@ -78,6 +79,8 @@ def load(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     # Expand the original preview in memory. Persist only on explicit save.
     if isinstance(data, dict):
+        if isinstance(data.get("wallpaper"), dict):
+            data["wallpaper"].setdefault("depth", "auto")
         data.setdefault("dock", DEFAULTS["dock"].copy())
         if isinstance(data["dock"], dict):
             data["dock"].setdefault("pins", list(PINS))
@@ -98,7 +101,11 @@ def write_atomic(path, data):
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".preferences-")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump(data, stream, indent=2)
+            # Keep the default representation readable by the generation 12 writer.
+            stored = copy.deepcopy(data)
+            if stored["wallpaper"]["depth"] == "auto":
+                del stored["wallpaper"]["depth"]
+            json.dump(stored, stream, indent=2)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())

@@ -29,6 +29,23 @@ class Settings(unittest.TestCase):
                                                 agents="off", date="off", power="off"))
             self.assertEqual(state["dock"]["visibility"], "off")
 
+    def test_depth_clock_legacy_save_and_undo(self):
+        state = json.loads(self.run_tool("state").stdout)
+        self.assertEqual(state["config"]["wallpaper"]["depth"], "auto")
+        original = self.path.read_bytes()
+        self.assertNotIn("depth", json.loads(original)["wallpaper"])
+        state["config"]["wallpaper"]["depth"] = "plain"
+        self.assertEqual(self.run_tool("save", state["revision"], json.dumps(state["config"])).returncode, 0)
+        self.assertEqual(self.run_tool("get", "wallpaper.depth").stdout.strip(), "plain")
+        self.assertEqual(self.run_tool("set", "wallpaper.depth", "off").returncode, 0)
+        before = self.path.read_bytes()
+        self.assertEqual(self.run_tool("set", "wallpaper.depth", "bad").returncode, 1)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.run_tool("undo").returncode, 0)
+        self.assertEqual(self.run_tool("get", "wallpaper.depth").stdout.strip(), "plain")
+        self.assertEqual(self.run_tool("set", "wallpaper.depth", "auto").returncode, 0)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def test_wallpaper_disappears(self):
         image = self.path.parent.parent / "秋 #1 %.PNG"
         image.touch()  # Qt handles decoding. The writer checks path and access.

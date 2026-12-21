@@ -6,6 +6,11 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-21 · Desktop clock
+
+The time sits behind the ridges on Moonrise and Daybreak. Right-click
+the bar for Appearance → Desktop clock. See [settings and rollback](docs/ownership.md).
+
 ## 2026-12-21 · Photo colours and compact controls
 
 Select a local image in Controls to tint the shell. See the

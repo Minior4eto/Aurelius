@@ -9,14 +9,19 @@ Canvas {
     readonly property color ridge: night ? "#254982" : "#b65457"
     readonly property color ink: night ? "#060f2a" : "#341e39"
 
+    // The clock uses the same two upper ridges, including the seeded detail.
+    property var skyline: []
+    readonly property real focalX: night ? 422 : 788
+    readonly property real zoom: Math.max(width/1280, height/800)
+    readonly property real offsetX: (width-1280*zoom)*focalX/1280
+    readonly property real offsetY: (height-800*zoom)*.42
     onPaint: {
         const c = getContext("2d")
         c.reset()
         // Fill without stretching. Keep the sun or moon at the same relative position.
-        const xSun = night ? 422 : 788
-        const scale = Math.max(width/1280, height/800)
-        c.translate((width-1280*scale)*xSun/1280, (height-800*scale)*.42)
-        c.scale(scale,scale)
+        const xSun = focalX
+        c.translate(offsetX,offsetY)
+        c.scale(zoom,zoom)
         let seed = night ? 214 : 8723
         function rand() { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
         function wash(y, end, a, b) {
@@ -38,6 +43,7 @@ Canvas {
         disc(xSun,292,320,glow)
         disc(xSun,292,74,night ? "#e5faff" : "#fffdec")
         // Jagged silhouettes, mirrored into the lake.
+        const outlines = []
         function mountain(points, fill, rough) {
             let path = []
             function split(x,y,u,v) {
@@ -47,6 +53,7 @@ Canvas {
             }
             for(let i=2;i<points.length;i+=2)
                 split(points[i-2],points[i-1],points[i],points[i+1])
+            if (outlines.length < 2) outlines.push(path)
             c.fillStyle=fill
             for(let sign of [1,-1]) {
                 c.beginPath(); c.moveTo(0,525)
@@ -62,6 +69,7 @@ Canvas {
         mountain([0,317,352,463,503,447,685,500,982,419,1285,239],ridge,1.3)
         mountain([0,405,383,488,608,518,760,526,1035,466,1285,360],
                  Qt.tint(ridge,Qt.alpha(ink,.55)),.85)
+        art.skyline = outlines
         c.globalAlpha=.46
         wash(525,800,mist,ink)
         for(let i=0;i<2400;i++){

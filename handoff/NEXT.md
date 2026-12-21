@@ -1,5 +1,20 @@
 # Resume Aurelius desktop design
 
+## 21 December · Generation 13
+
+The depth clock is installed and visible on Moonrise. The previous
+source is in /etc/aurelius-gen12. See [settings and rollback](../docs/ownership.md).
+The locked guest build, live switch, reboot and desktop checks passed.
+The first check during login ran before Quickshell was active. Two
+checks after startup passed. The clock briefly appeared on Daybreak
+during the initial fade to Moonrise. Original preferences were restored.
+
+All 16 settings tests passed on host and guest. Checked both landscapes,
+Plain via Save, Off via CLI, and automatic fallback on a photo and at
+400×640. No additional crash report appeared. Next run the formal
+three-boot memory test and review the startup fade. Custom photo masks
+remain open.
+
 ## 21 December · Generation 12
 
 The installed desktop passed the locked guest build, switch and native
