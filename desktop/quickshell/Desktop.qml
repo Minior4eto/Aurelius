@@ -62,8 +62,8 @@ Scope {
         anchors.right: win.editing || !!win.error
         margins.top: strip.implicitHeight + 10
         margins.right: anchors.right ? 16 : 0
-        implicitWidth: win.error ? 350 : win.editing ? 336 : 278
-        implicitHeight: Math.max(1, win.error ? notice.height : win.editing ? editor.height : calendar.height)
+        implicitWidth: picker.visible ? 1 : win.error ? 350 : win.editing ? 336 : 278
+        implicitHeight: picker.visible ? 1 : Math.max(1, win.error ? notice.height : win.editing ? editor.height : calendar.height)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "aurelius-sheet"
@@ -287,7 +287,7 @@ Scope {
         Rectangle {
             id: editor
             parent: win.layered ? popover.contentItem : stage
-            visible: win.editing && (!win.layered || !win.error)
+            visible: win.editing && !picker.visible && (!win.layered || !win.error)
             anchors.right: parent.right
             anchors.rightMargin: win.layered ? 0 : bar.x
             y: win.layered ? 0 : bar.y + bar.height + 10

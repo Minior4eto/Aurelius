@@ -1,18 +1,15 @@
 # Resume Aurelius desktop design
 
-## 21 December · Verify wallpapers in KVM next
+## 21 December · Generation 9
 
-The host checkout has local image selection and a Daybreak fallback.
-All 15 settings tests and media checks passed. Qt 6 parsed both edited
-QML files. Static lint has Quickshell import warnings. The restricted
-session could not access the display or create the libvirt runtime
-directory. No guest boot, rebuild or visual result was verified.
+The installed guest passed local wallpaper selection, reboot and missing
+image checks. See [guest results and recovery](../docs/qemu.md). Moonrise
+and the 32 px Islands bar are restored. The previous source is available
+in /etc/aurelius-gen8. Run `bash tests/desktop.sh` in the guest session.
 
-Start with `virsh -c qemu:///session domstate Aurelius-Console`.
-Follow [guest procedures](../docs/qemu.md) and test the
-[wallpaper checklist](../docs/ownership.md#local-wallpaper).
-Check QtQuick.Dialogs availability, picker focus and cancellation on
-the overlay before moving to photo colours, glass and transitions.
+Next, sample local images for shared colours while preserving accent locks,
+then refine glass and transitions. A photo currently uses Daybreak colours.
+The desktop portal warning, fresh guest and idle benchmark remain open.
 
 ## 17 December · Previous guest state
 

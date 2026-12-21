@@ -10,7 +10,7 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
 Appearance now offers a local PNG or JPEG with a Daybreak fallback.
 See [settings and rollback](docs/ownership.md).
-Offline checks passed. The guest still needs a rebuild and visual tests.
+Generation 9 passed the [KVM picker, reboot and fallback checks](docs/qemu.md).
 
 ## 2026-12-17 · Native Quickshell desktop in KVM
 

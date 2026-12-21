@@ -375,3 +375,26 @@ writer matched the reviewed files by SHA-256. Opacity, radius and
 height survived. Launching the isolated preview caused the expected
 window check failure. Stopping only the preview restored the pass.
 All 13 settings tests passed on the host and in the guest.
+
+## Local wallpaper · 21 December 2026
+
+The generation 8 source matched the previous revision for all three
+changed files. The backup is /etc/aurelius-gen8. The first test switch
+exposed a problem at 1280×800. The overlay covered the Qt file dialog
+buttons. Hiding the entire parent surface also hid its dialog. Desktop.qml
+now keeps a one-pixel parent alive and hides the editor while picking.
+The staged shell showed both buttons and saved a PNG whose name contained
+a space and a number sign. The locked guest check and rebuild passed.
+
+To roll back, choose Moonrise and save before selecting generation 8 in
+the boot menu. Its writer accepts only the built-in scenes. Use the
+matching backup for any generation 8 rebuild.
+
+Generation 9 booted and loaded the saved image. All 15 settings tests
+passed both locally and inside KVM. Moving the PNG away and restarting
+Quickshell showed Daybreak and an unavailable label. Cancel in the picker
+restored the editor and retained the path. Changing height to 34 and back
+to 32 passed tests/desktop.sh with 43 and 41 px reserved respectively.
+Restoring the file and restarting brought the photo back. The guest still
+logs DRI2 warnings and a portal registration warning appeared after boot.
+Portal integration and the three cold-boot measurements remain open.
