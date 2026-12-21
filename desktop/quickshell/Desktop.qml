@@ -62,7 +62,7 @@ Scope {
         anchors.right: win.editing || !!win.error
         margins.top: strip.implicitHeight + 10
         margins.right: anchors.right ? 16 : 0
-        implicitWidth: picker.visible ? 1 : win.error ? 350 : win.editing ? 336 : 278
+        implicitWidth: picker.visible ? 1 : win.error ? 350 : win.editing ? 336 : calendar.width
         implicitHeight: picker.visible ? 1 : Math.max(1, win.error ? notice.height : win.editing ? editor.height : calendar.height)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -150,6 +150,8 @@ Scope {
     readonly property color glass: Qt.alpha(automatic
         ? Qt.tint(scene.sky, Qt.alpha(dark ? scene.ink : scene.mist,.78)) : "#edeef2",.94)
     readonly property color surface: Qt.alpha(glass, (draft?.bar.opacity ?? 94)/100)
+    readonly property color rim: Qt.alpha(dark ? scene.mist : ink, dark ? .33 : .21)
+    readonly property color sheen: Qt.alpha("white", dark ? .085 : .22)
     readonly property color edge: Qt.alpha(automatic ? scene.ridge : ink,.42)
     readonly property color derived: automatic ? (dark ? scene.mist : Qt.darker(scene.ridge,1.35)) : "#505674"
     readonly property string locked: draft?.palette.locks.accent ?? ""
@@ -255,31 +257,105 @@ Scope {
             visible: win.calendarOpen && !win.error
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.layered ? 0 : bar.y + bar.height + 10
-            width: 278; height: 264; radius: 20
-            color: win.glass; border.color: win.edge
-            LabelText {
-                x: 22; y: 16
-                text: Qt.formatDate(clock.date, "MMMM yyyy")
-                font { bold: true; pixelSize: 18 }
+            width: Math.min(524, stage.width-24)
+            height: 276
+            radius: 22
+            color: win.glass
+            border.color: win.rim
+            readonly property bool wide: width >= 480
+            property int offset: 0
+            onVisibleChanged: if (!visible) offset = 0
+            readonly property date page: new Date(clock.date.getFullYear(), clock.date.getMonth()+offset, 1)
+            readonly property real elapsed: (clock.date.getHours()*60+clock.date.getMinutes())/1440
+
+            Rectangle {
+                visible: calendar.wide
+                x: 10; y: 10
+                width: 194; height: parent.height-20; radius: 15
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(win.derived,.18) }
+                    GradientStop { position: 1; color: Qt.alpha(win.derived,.035) }
+                }
+                LabelText {
+                    x: 18; y: 20
+                    text: Qt.formatDate(clock.date, "dddd").toUpperCase()
+                    color: win.derived
+                    font { pixelSize: 12; bold: true; letterSpacing: 1.8 }
+                }
+                LabelText {
+                    x: 15; y: 43
+                    text: Qt.formatTime(clock.date,"HH:mm")
+                    font { pixelSize: 51; weight: Font.DemiBold; letterSpacing: -2 }
+                }
+                LabelText {
+                    x: 18; y: 113
+                    width: parent.width-32
+                    text: Qt.formatDate(clock.date,"d MMMM yyyy")
+                    font.pixelSize: 14
+                }
+                LabelText { x: 18; y: 195; text: "Day"; opacity: .8 }
+                LabelText {
+                    anchors.right: parent.right; anchors.rightMargin: 18; y: 195
+                    text: Math.floor(calendar.elapsed*100) + "%"
+                }
+                Rectangle {
+                    x: 18; y: 222; width: parent.width-36; height: 5; radius: 3
+                    color: Qt.alpha(win.ink,.14)
+                    Rectangle {
+                        width: parent.width*calendar.elapsed; height: parent.height; radius: 3
+                        color: win.accent
+                    }
+                }
             }
-            DayOfWeekRow {
-                id: weekdays
-                x: 14; y: 50; width: 250; height: 24
-                delegate: LabelText { required property var model; text: model.shortName; horizontalAlignment: Text.AlignHCenter }
-            }
-            MonthGrid {
-                x: 14; y: 80; width: 250; height: 165
-                month: clock.date.getMonth()
-                year: clock.date.getFullYear()
-                delegate: Rectangle {
-                    required property var model
-                    radius: 8
-                    color: model.today ? win.accent : "transparent"
-                    opacity: model.month === clock.date.getMonth() ? 1 : .4
-                    LabelText {
-                        anchors.centerIn: parent
-                        text: parent.model.day
-                        color: parent.model.today ? win.onColour(win.accent) : win.ink
+            Item {
+                x: calendar.wide ? 220 : 16
+                width: parent.width-x-16
+                height: parent.height
+                LabelText {
+                    x: 5; y: 18; height: 32; width: parent.width-86
+                    text: Qt.formatDate(calendar.page, "MMMM yyyy")
+                    font { weight: Font.DemiBold; pixelSize: 16 }
+                    TapHandler { onTapped: calendar.offset = 0 }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                }
+                Row {
+                    anchors.right: parent.right; y: 18; spacing: 6
+                    Repeater {
+                        model: [-1,1]
+                        Action {
+                            required property int modelData
+                            width: 32; height: 32
+                            text: modelData < 0 ? "❮" : "❯"
+                            Accessible.name: modelData < 0 ? "Previous month" : "Next month"
+                            onClicked: calendar.offset += modelData
+                        }
+                    }
+                }
+                DayOfWeekRow {
+                    y: 60; width: parent.width; height: 22
+                    delegate: LabelText {
+                        required property var model
+                        text: model.shortName
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: 12
+                        opacity: .7
+                    }
+                }
+                MonthGrid {
+                    y: 86; width: parent.width; height: 174
+                    month: calendar.page.getMonth()
+                    year: calendar.page.getFullYear()
+                    delegate: Rectangle {
+                        required property var model
+                        radius: height/2
+                        color: model.today ? win.accent : "transparent"
+                        opacity: model.month === calendar.page.getMonth() ? 1 : .35
+                        LabelText {
+                            anchors.centerIn: parent
+                            text: parent.model.day
+                            font.bold: parent.model.today
+                            color: parent.model.today ? win.onColour(win.accent) : win.ink
+                        }
                     }
                 }
             }

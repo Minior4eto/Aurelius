@@ -45,7 +45,15 @@ MouseArea {
         Behavior on y { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 140 } }
         color: dock.shell.surface
-        border.color: dock.shell.edge
+        border.color: dock.shell.rim
+        Rectangle {
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0,parent.radius-1)
+            gradient: Gradient {
+                GradientStop { position: 0; color: dock.shell.sheen }
+                GradientStop { position: 1; color: "transparent" }
+            }
+        }
         Row {
             id: icons
             anchors.centerIn: parent
@@ -59,7 +67,12 @@ MouseArea {
                     required property string modelData
                     width: dock.extent; height: width; radius: width*.31
                     color: [dock.shell.accent, dock.shell.scene.ink, dock.shell.scene.mist, dock.shell.scene.ridge][action]
-                    scale: pointer.containsMouse ? 1.12 : 1
+                    border.color: Qt.alpha("white",.24)
+                    scale: pointer.containsMouse ? 1.09 : 1
+                    transform: Translate {
+                        y: pointer.containsMouse ? -4 : 0
+                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
                     Behavior on scale { NumberAnimation { duration: 120 } }
                     Text {
                         anchors.centerIn: parent

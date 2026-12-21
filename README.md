@@ -6,6 +6,11 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-21 · Calendar and glass
+
+Click the clock for a larger time display and month navigation.
+See [desktop design notes](docs/preview.md) for controls and rollback.
+
 ## 2026-12-21 · Local wallpaper selection
 
 Appearance now offers a local PNG or JPEG with a Daybreak fallback.

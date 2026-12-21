@@ -23,13 +23,17 @@ Item {
     PwObjectTracker { objects: bar.sink ? [bar.sink] : [] }
     readonly property var audio: sink?.audio
     readonly property var battery: UPower.displayDevice
+    readonly property bool hasBattery: !!(battery?.isPresent && battery.isLaptopBattery)
+    function enabledReading(key) {
+        return prefs?.[key] === "on" && (key !== "power" || hasBattery)
+    }
     property string memory: "–"
     property string disk: "–"
     readonly property var values: ({
         ram: "RAM " + memory,
         disk: "Disk " + disk,
         volume: !audio ? "Audio –" : audio.muted ? "Muted" : "Vol " + Math.round(audio.volume*100) + "%",
-        power: battery?.isPresent && battery.isLaptopBattery ? "Bat " + Math.round(battery.percentage*100) + "%" : "Bat –",
+        power: hasBattery ? "Bat " + Math.round(battery.percentage*100) + "%" : "Bat –",
         agents: "✳ Claude –  ›_ Codex –",
         scene: shell.imageReady ? "▧ Photo" : shell.night ? "☾ Moonrise" : "☀ Daybreak"
     })
@@ -73,7 +77,7 @@ Item {
         const keys = first ? order.slice(0,divider) : order.slice(divider+1)
         let result = []
         for (const key of keys) {
-            if (prefs[key] !== "on") continue
+            if (!enabledReading(key)) continue
             const length = Math.ceil(metrics.advanceWidth(values[key])) + 14
             if (length <= space) {
                 result.push(key)
@@ -86,11 +90,12 @@ Item {
     readonly property real side: (width-time.width)/2 - 44
     readonly property var leftKeys: group(true, compact ? 0 : side-(shell.workspace > 5 ? 244 : 212))
     readonly property var rightKeys: group(false, side-72)
-    readonly property bool overflow: !minimal && order.some(key => prefs[key] === "on"
+    readonly property bool overflow: !minimal && order.some(key => enabledReading(key)
         && !leftKeys.includes(key) && !rightKeys.includes(key))
     component Reading: Caption {
         required property string modelData
         text: bar.values[modelData]
+        opacity: hoverReading.hovered ? 1 : modelData === "agents" ? .72 : .91
         font.pixelSize: 13
         HoverHandler { id: hoverReading; cursorShape: Qt.PointingHandCursor }
         ToolTip.visible: hoverReading.hovered
@@ -109,7 +114,15 @@ Item {
         radius: bar.x ? Math.min(height/2,bar.prefs?.radius ?? 16) : 0
         Behavior on radius { NumberAnimation { duration: 140 } }
         color: bar.shell.surface
-        border.color: bar.shell.edge
+        border.color: bar.shell.rim
+        Rectangle {
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0,parent.radius-1)
+            gradient: Gradient {
+                GradientStop { position: 0; color: bar.shell.sheen }
+                GradientStop { position: 1; color: "transparent" }
+            }
+        }
     }
     component Caption: Text {
         height: bar.height
@@ -160,7 +173,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24
                 height: Math.min(24,bar.height-4)
-                radius: 6
+                radius: height/2
+                Behavior on color { ColorAnimation { duration: 135 } }
                 color: active ? bar.shell.accent : hover.hovered ? Qt.alpha(bar.shell.ink,.14) : "transparent"
                 Caption {
                     anchors.centerIn: parent
@@ -186,7 +200,8 @@ Item {
         x: bar.split ? right.x-width-22 : (bar.width-width)/2
         text: Qt.formatDateTime(bar.now, bar.width < 630 || bar.minimal || bar.prefs?.date !== "on"
                                 ? "HH:mm" : "HH:mm    ddd  d MMM")
-        font { bold: true; pixelSize: 14 }
+        font { weight: Font.DemiBold; pixelSize: 14 }
+        color: bar.shell.derived
         TapHandler { onTapped: bar.shell.calendarOpen = !bar.shell.calendarOpen }
     }
     Row {

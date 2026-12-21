@@ -1,5 +1,14 @@
 # Resume Aurelius desktop design
 
+## 21 December · Generation 10
+
+The calendar and glass pass is active in the VM. The locked guest build,
+live switch, installed desktop check and 15 host settings tests passed.
+A generation 10 reboot and narrow calendar check remain open. See
+[design notes](../docs/preview.md). The previous source is in
+/etc/aurelius-gen9. Keep the focus on visual design and review the
+calendar with the owner before extending this treatment to Appearance.
+
 ## 21 December · Generation 9
 
 The installed guest passed local wallpaper selection, reboot and missing

@@ -178,3 +178,25 @@ under virtual pointer input. Click or use Ctrl+D with preview focus.
 The installed service still answered ping. No new reboot, rebuild
 or controlled idle measurements. Milestone one remains open.
 Next check hover on a physical pointer before expanding dock actions.
+
+## Calendar and glass · 21 December 2026
+
+Click the clock or dock date to open the calendar. Desktop.qml places
+the time, date and fraction of the day elapsed beside the month when
+there is room. At less than 480 px of calendar width the grid stands
+alone. The arrows browse months, including year boundaries. Click the
+month heading to return to today. Closing the sheet clears the offset.
+The existing minute clock drives the display without another timer.
+
+[Monolith](https://github.com/apolloKapa/monolith) inspired the separate
+time column and restrained highlights. Aurelius uses its own QML and
+existing palette. Bar.qml and Dock.qml share the rim and highlight
+colours from Desktop.qml. The dock lifts hovered icons. The bar omits
+a missing laptop battery without changing the saved power preference.
+Glass opacity still comes from bar.opacity. These are translucent
+gradients without a compositor blur dependency.
+
+In KVM we viewed Daybreak and Moonrise, advanced from December 2026 to
+January 2027 and returned via the heading. Check the narrow layout
+separately. To undo, revert this visual change and rebuild, or select
+generation 9. There is no preferences migration.
