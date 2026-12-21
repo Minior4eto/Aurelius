@@ -1,5 +1,21 @@
 # Resume Aurelius desktop design
 
+## 21 December · Verify wallpapers in KVM next
+
+The host checkout has local image selection and a Daybreak fallback.
+All 15 settings tests and media checks passed. Qt 6 parsed both edited
+QML files. Static lint has Quickshell import warnings. The restricted
+session could not access the display or create the libvirt runtime
+directory. No guest boot, rebuild or visual result was verified.
+
+Start with `virsh -c qemu:///session domstate Aurelius-Console`.
+Follow [guest procedures](../docs/qemu.md) and test the
+[wallpaper checklist](../docs/ownership.md#local-wallpaper).
+Check QtQuick.Dialogs availability, picker focus and cancellation on
+the overlay before moving to photo colours, glass and transitions.
+
+## 17 December · Previous guest state
+
 The dedicated Aurelius-Console KVM guest was left running generation 8
 in Virtual Machine Manager. Start here tomorrow. Check the current guest
 state and Git status before making changes.

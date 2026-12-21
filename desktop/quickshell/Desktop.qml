@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -139,6 +140,8 @@ Scope {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property int workspace: Hyprland.focusedWorkspace?.id ?? 0
+    readonly property string imagePath: draft?.wallpaper.source.startsWith("/") ? draft.wallpaper.source : ""
+    readonly property bool imageReady: photo.status === Image.Ready
     readonly property bool night: draft?.wallpaper.source === "night"
     readonly property bool automatic: draft?.palette.mode !== "neutral"
     readonly property var scene: night ? moon : sun
@@ -185,6 +188,18 @@ Scope {
             anchors.fill: parent
             opacity: win.night ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 250 } }
+        }
+        Image {
+            id: photo
+            anchors.fill: parent
+            source: win.imagePath ? "file://" + win.imagePath.split("/").map(part => encodeURIComponent(part)).join("/") : ""
+            asynchronous: true
+            cache: false
+            sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+            fillMode: Image.PreserveAspectCrop
+            autoTransform: true
+            clip: true
+            visible: win.imageReady
         }
         component LabelText: Text {
             color: win.ink
@@ -306,8 +321,35 @@ Scope {
                         spacing: 9
                         Row {
                             spacing: 6
-                            Action { text: "Daybreak"; chosen: !win.night; onClicked: win.change("wallpaper","source","dawn") }
+                            Action { text: "Daybreak"; chosen: !win.night && !win.imagePath; onClicked: win.change("wallpaper","source","dawn") }
                             Action { text: "Moonrise"; chosen: win.night; onClicked: win.change("wallpaper","source","night") }
+                        }
+                        FileDialog {
+                            id: picker
+                            title: "Choose a local wallpaper"
+                            nameFilters: ["Images (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"]
+                            onAccepted: {
+                                const url = selectedFile.toString()
+                                if (url.startsWith("file:///"))
+                                    win.change("wallpaper", "source", decodeURIComponent(url.slice(7)))
+                            }
+                        }
+                        Row {
+                            spacing: 6
+                            width: parent.width
+                            Action {
+                                id: browse
+                                text: "Choose image…"
+                                chosen: win.imageReady
+                                onClicked: picker.open()
+                            }
+                            LabelText {
+                                width: parent.width - browse.width - parent.spacing
+                                height: browse.height
+                                text: !win.imagePath ? "Local PNG or JPEG"
+                                    : win.imageReady ? win.imagePath.split("/").pop()
+                                    : photo.status === Image.Error ? "Unavailable · Daybreak" : "Loading…"
+                            }
                         }
                         Measure { key: "height"; label: "Bar height"; low: 24; high: 64 }
                         Measure { key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
@@ -443,7 +485,8 @@ Scope {
                 Action {
                     id: apply
                     text: "Save"; chosen: true
-                    enabled: !writer.running && !win.error
+                    enabled: !writer.running && !win.error && (!win.imagePath || win.imageReady
+                        || win.imagePath === win.saved?.wallpaper.source)
                     opacity: enabled ? 1 : .5
                     onClicked: win.request(true)
                 }

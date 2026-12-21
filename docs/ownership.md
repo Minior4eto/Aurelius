@@ -50,3 +50,30 @@ pixels, capped visually at half the height. Full width uses square corners.
 Defaults are 94 and 16. Undo swaps the last two saved states, one edit
 at a time. Home Manager installs the QML directory. Never edit its
 generated symlink or copy the preview cache over an existing config.
+
+## Local wallpaper
+
+In Appearance, click Choose image… and select a PNG or JPEG in the guest.
+Cancel discards the preview. Save records the absolute path through
+tools/settings.py, leaving the image in place. The command line uses
+the same preference. Substitute an existing guest file.
+
+```sh
+aurelius-settings set wallpaper.source "$HOME/Pictures/sky.jpg"
+aurelius-settings get wallpaper.source
+aurelius-settings undo
+```
+
+Desktop.qml crops the image to fill the screen. Photos use Daybreak
+colours until sampling is implemented. Accent locks still apply.
+The writer checks readability and extension. Qt checks decoding.
+If a saved image fails to load, Daybreak stays visible and the path
+remains editable. Choose another image or save a built-in scene.
+Before reverting to an older generation, set wallpaper.source to dawn
+or night because older writers reject paths.
+
+To test in the guest, try a filename containing spaces and #, cancel,
+then save and log back in. Move the test file away and restart the
+shell. Check for Daybreak, change the bar height, and restore the file.
+Verify the image on the next launch. Run `bash tests/desktop.sh` with
+the preview closed.

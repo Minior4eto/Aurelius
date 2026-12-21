@@ -31,7 +31,7 @@ Item {
         volume: !audio ? "Audio –" : audio.muted ? "Muted" : "Vol " + Math.round(audio.volume*100) + "%",
         power: battery?.isPresent && battery.isLaptopBattery ? "Bat " + Math.round(battery.percentage*100) + "%" : "Bat –",
         agents: "✳ Claude –  ›_ Codex –",
-        scene: shell.night ? "☾ Moonrise" : "☀ Daybreak"
+        scene: shell.imageReady ? "▧ Photo" : shell.night ? "☾ Moonrise" : "☀ Daybreak"
     })
     readonly property bool inspecting: shell.editing && shell.modulesOpen
     function wanted(key) {

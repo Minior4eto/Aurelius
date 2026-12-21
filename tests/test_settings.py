@@ -29,6 +29,30 @@ class Settings(unittest.TestCase):
                                                 agents="off", date="off", power="off"))
             self.assertEqual(state["dock"]["visibility"], "off")
 
+    def test_wallpaper_disappears(self):
+        image = self.path.parent.parent / "秋 #1 %.PNG"
+        image.touch()  # Qt handles decoding. The writer checks path and access.
+        self.assertEqual(self.run_tool("set", "wallpaper.source", str(image)).returncode, 0)
+        image.unlink()
+        self.assertEqual(self.run_tool("set", "bar.height", "32").returncode, 0)
+        self.assertEqual(self.run_tool("get", "wallpaper.source").stdout.strip(), str(image))
+        self.assertEqual(self.run_tool("set", "wallpaper.source", "night").returncode, 0)
+        self.assertEqual(self.run_tool("undo").returncode, 0)
+        self.assertEqual(self.run_tool("get", "wallpaper.source").stdout.strip(), str(image))
+
+    def test_invalid_wallpaper_preserves_state(self):
+        state = json.loads(self.run_tool("state").stdout)
+        before = self.path.read_bytes()
+        folder = self.path.parent / "folder.jpg"
+        folder.mkdir()
+        for value in ("https://example.org/a.jpg", "//server/a.png", "relative.jpg",
+                      str(folder), str(folder / "missing.jpeg"), str(self.path)):
+            state["config"]["wallpaper"]["source"] = value
+            for args in (("set", "wallpaper.source", value),
+                         ("save", state["revision"], json.dumps(state["config"]))):
+                self.assertEqual(self.run_tool(*args).returncode, 1)
+                self.assertEqual(self.path.read_bytes(), before)
+
     def test_surface_bounds(self):
         for key, low, high in (("bar.opacity", 75, 100), ("bar.radius", 0, 32)):
             for value in (low, high):

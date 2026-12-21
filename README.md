@@ -6,6 +6,12 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-21 · Local wallpaper selection
+
+Appearance now offers a local PNG or JPEG with a Daybreak fallback.
+See [settings and rollback](docs/ownership.md).
+Offline checks passed. The guest still needs a rebuild and visual tests.
+
 ## 2026-12-17 · Native Quickshell desktop in KVM
 
 Log in as operator on tty1 and run `exec start-hyprland`. Home Manager

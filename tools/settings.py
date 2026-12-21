@@ -32,6 +32,12 @@ CHOICES = {
 ACCENT = "palette.locks.accent"
 
 
+def local_image(value):
+    return (isinstance(value, str) and value.startswith("/") and not value.startswith("//")
+            and not re.search(r"[\x00-\x1f]", value)
+            and Path(value).suffix.lower() in (".png", ".jpg", ".jpeg"))
+
+
 def validate(data):
     if not isinstance(data, dict) or set(data) != set(DEFAULTS):
         raise ValueError("Check the configuration fields")
@@ -55,6 +61,8 @@ def validate(data):
             raise ValueError(f"{key} must be an integer from {low} to {high}")
     for key, options in CHOICES.items():
         section, name = key.split(".")
+        if key == "wallpaper.source" and local_image(data[section][name]):
+            continue  # A saved image may have moved. Keep other settings usable.
         if data[section][name] not in options:
             raise ValueError(f"{key} must be one of {', '.join(options)}")
     locks = data["palette"]["locks"]
@@ -175,6 +183,11 @@ def execute(args, root):
         else:
             if args != ["state"]:
                 updated = edit(data, args, backup)
+                source = updated["wallpaper"]["source"]
+                if (args != ["undo"] and source != data["wallpaper"]["source"]
+                        and local_image(source)
+                        and not (Path(source).is_file() and os.access(source, os.R_OK))):
+                    raise ValueError("Choose a readable local PNG or JPEG file")
                 if updated != data or not path.exists():
                     write_atomic(backup, data)
                     write_atomic(path, updated)
