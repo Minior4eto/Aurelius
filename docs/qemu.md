@@ -398,3 +398,30 @@ to 32 passed tests/desktop.sh with 43 and 41 px reserved respectively.
 Restoring the file and restarting brought the photo back. The guest still
 logs DRI2 warnings and a portal registration warning appeared after boot.
 Portal integration and the three cold-boot measurements remain open.
+
+## Status tab · 25 December 2026
+
+The installed generation 15 guest was snapshotted while powered off.
+The previous guest sources are in /etc/aurelius-gen15. The locked flake
+check, 4.2 GiB system build and switch to generation 16 passed. All 17
+settings tests passed on the host and in KVM. The host also passed
+the network, palette and media checks.
+
+At 1280×800, the gear → Status and the Wired reading opened the panel.
+Four test pings to the guest's virtual gateway produced both graph traces.
+Hiding Network removed the reading immediately. Cancel restored it and
+the saved configuration remained byte-for-byte unchanged. KVM displayed
+the no-battery message. Physical battery and Wi-Fi behaviour remain open.
+The guest logged EGL, portal registration and Wayland text input warnings.
+
+After reboot, the running system matched generation 16, the settings file
+still matched its pre-upgrade copy and one ip monitor process was active.
+The native shell passed with 41 px reserved and no failed units. The first
+serial reconnect found the previous test session still attached. Closing
+that session allowed the check to run. The separate firmware smoke test
+also passed with its expected disconnected network warning.
+
+To repeat, run `bash tests/desktop.sh` after login and open Status during
+local network activity. Follow [rollback instructions](ownership.md) before
+selecting generation 15. Repeat the [three cold boots](measurements.md)
+before claiming an idle result for this change. Fresh installation remains open.

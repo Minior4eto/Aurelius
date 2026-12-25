@@ -25,6 +25,7 @@ python3 -B -m unittest discover -s tests -p 'test_*.py'
 bash tests/media-size.sh
 if command -v node >/dev/null; then
     node tests/palette.cjs
+    node tests/network.cjs
 else
-    echo 'Palette unit tests skipped (node unavailable)'
+    echo 'Palette and network unit tests skipped (node unavailable)'
 fi

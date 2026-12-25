@@ -1,4 +1,5 @@
 import QtQuick
+import "Network.js" as Network
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
@@ -16,7 +17,7 @@ Item {
     readonly property bool islands: minimal || layout === "islands" || layout === "split"
     readonly property bool compact: minimal || width < 900
     readonly property var names: ({ram:"Memory", disk:"Storage", volume:"Audio", power:"Battery",
-                                   scene:"Scene", agents:"Agents"})
+                                   scene:"Scene", agents:"Agents", network:"Network"})
     readonly property var order: prefs?.order ?? []
     readonly property int divider: order.indexOf("clock")
     readonly property var sink: Pipewire.defaultAudioSink
@@ -27,9 +28,41 @@ Item {
     function enabledReading(key) {
         return prefs?.[key] === "on" && (key !== "power" || hasBattery)
     }
+    property var route: null
+    readonly property bool watchNetwork: shell.visible && ((!minimal && prefs?.network === "on")
+        || (shell.editing && (shell.modulesOpen || shell.page === 3)))
+    onWatchNetworkChanged: if (watchNetwork) refresh.restart()
+    Timer {
+        id: refresh
+        interval: 180
+        onTriggered: {
+            if (!bar.watchNetwork) return
+            if (snapshot.running) restart()
+            else snapshot.running = true
+        }
+    }
+    Process {
+        id: snapshot
+        command: ["ip","-j","route","show","table","all"]
+        stdout: StdioCollector { onStreamFinished: bar.route = Network.route(text) }
+        onExited: code => { if (code !== 0) bar.route = null }
+    }
+    // One passive netlink subscription. Ignore event contents and coalesce bursts.
+    Process {
+        id: changes
+        command: ["ip","monitor","link","route"]
+        running: bar.watchNetwork
+        stdout: SplitParser { onRead: refresh.restart() }
+    }
+    Timer {
+        interval: 30000; repeat: true
+        running: bar.watchNetwork && !changes.running
+        onTriggered: refresh.restart()
+    }
     property string memory: "–"
     property string disk: "–"
     readonly property var values: ({
+        network: route?.label ?? "Net –",
         ram: "RAM " + memory,
         disk: "Disk " + disk,
         volume: !audio ? "Audio –" : audio.muted ? "Muted" : "Vol " + Math.round(audio.volume*100) + "%",
@@ -100,8 +133,9 @@ Item {
         HoverHandler { id: hoverReading; cursorShape: Qt.PointingHandCursor }
         ToolTip.visible: hoverReading.hovered
         ToolTip.delay: 350
-        ToolTip.text: bar.names[modelData] + "  ·  Edit modules"
-        TapHandler { onTapped: bar.shell.editModules() }
+        readonly property bool statusReading: modelData === "network" || modelData === "power"
+        ToolTip.text: bar.names[modelData] + (statusReading ? "  ·  Status" : "  ·  Edit modules")
+        TapHandler { onTapped: statusReading ? bar.shell.openStatus() : bar.shell.editModules() }
     }
     visible: !!prefs
     x: layout === "full" ? 0 : 16

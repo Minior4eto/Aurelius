@@ -104,3 +104,34 @@ Check both built-in scenes and switch to a local image to see the fallback.
 Before booting generation 12, run `aurelius-settings set wallpaper.depth auto`
 in generation 13. The writer omits the default key on disk so the earlier
 writer can read the settings. Plain and Off require the newer writer.
+
+## Network and battery status
+
+Open the gear → Status or click a network or battery reading. The two
+switches control bar visibility. Save applies the draft and Cancel discards
+it. A battery reading requires a laptop battery reported by UPower.
+The same switches are available in the guest terminal.
+
+```sh
+aurelius-settings set bar.network off
+aurelius-settings undo
+aurelius-settings get bar.power
+```
+
+Bar.qml listens for link and route changes with iproute2 and refreshes the
+route list after a burst. Network.js chooses the usable main-table default
+with the lowest metric. Wired and Wi-Fi are guesses from the interface name.
+A route can exist without internet access. Policy routing, VPNs and multiple
+default routes can send traffic elsewhere. No external probe is made.
+
+StatusPanel.qml reads /proc/net/dev once per second while Status is visible
+with a selected interface. Rates include all traffic on that interface.
+The graph keeps up to 30 rate samples in memory and clears on close,
+interface change or counter reset. Run `node tests/network.cjs` to check
+route selection, missing data and rate calculations.
+
+tools/settings.py inserts Network immediately before Audio on older layouts
+without rewriting them on read. To roll back to generation 15, enable Network,
+place it immediately before Audio in Modules and save. This omits the new
+fields on disk. Check the same settings before using an older writer with
+a backup created by a newer one.

@@ -29,6 +29,26 @@ class Settings(unittest.TestCase):
                                                 agents="off", date="off", power="off"))
             self.assertEqual(state["dock"]["visibility"], "off")
 
+    def test_network_migration_and_rollback(self):
+        old = json.loads(self.run_tool("state").stdout)["config"]
+        del old["bar"]["network"]
+        old["bar"]["order"] = "disk,agents,clock,volume,scene,ram,power".split(",")
+        self.path.write_text(json.dumps(old))
+        original = self.path.read_bytes()
+        expected = "disk,agents,clock,network,volume,scene,ram,power"
+        self.assertEqual(self.run_tool("get", "bar.order").stdout.strip(), expected)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(self.run_tool("set", "bar.network", "bad").returncode, 1)
+        self.assertEqual(self.run_tool("set", "bar.network", "off").returncode, 0)
+        self.assertEqual(self.run_tool("get", "bar.network").stdout.strip(), "off")
+        self.assertEqual(self.run_tool("undo").returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text())["bar"], old["bar"])
+        moved = expected.replace("network,volume", "volume,network")
+        self.assertEqual(self.run_tool("set", "bar.order", moved).returncode, 0)
+        self.assertEqual(self.run_tool("get", "bar.order").stdout.strip(), moved)
+        self.assertEqual(self.run_tool("set", "bar.order", expected).returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text())["bar"], old["bar"])
+
     def test_depth_clock_legacy_save_and_undo(self):
         state = json.loads(self.run_tool("state").stdout)
         self.assertEqual(state["config"]["wallpaper"]["depth"], "auto")
@@ -81,7 +101,7 @@ class Settings(unittest.TestCase):
             self.assertEqual(self.run_tool("get", key).stdout.strip(), str(low))
 
     def test_module_groups(self):
-        order = "disk,agents,clock,volume,scene,ram,power"
+        order = "disk,agents,clock,network,volume,scene,ram,power"
         for key, value in (("bar.order", order), ("bar.volume", "off"), ("dock.size", "large"),
                            ("bar.layout", "split")):
             self.assertEqual(self.run_tool("set", key, value).returncode, 0)

@@ -81,6 +81,10 @@ Scope {
     property int page: 1
     readonly property bool modulesOpen: page === 2
     onPageChanged: scroll.contentY = 0
+    function openStatus() {
+        page = 3
+        editing = true
+    }
     function openControls() {
         page = 0
         editing = true
@@ -456,11 +460,11 @@ Scope {
             Row {
                 x: 20; y: 55; spacing: 6
                 Repeater {
-                    model: ["Controls","Appearance","Modules"]
+                    model: ["Controls",editor.width < 420 ? "Style" : "Appearance","Modules","Status"]
                     Action {
                         required property int index
                         required property string modelData
-                        width: (editor.width-52)/3
+                        width: (editor.width-58)/4
                         text: modelData; chosen: win.page === index
                         onClicked: win.page = index
                     }
@@ -484,6 +488,7 @@ Scope {
                         compact: stage.height < 720
                         visible: win.page === 0
                     }
+                    StatusPanel { bar: stage.desktopBar; width: parent.width; visible: win.page === 3 && win.editing }
                     Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
                     Column {
                         visible: win.page === 1

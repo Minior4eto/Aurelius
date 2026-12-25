@@ -6,6 +6,13 @@ The owner has since opened development on [GitHub](https://github.com/Minior4eto
 See [session issues](https://github.com/Minior4eto/Aurelius/issues) for changes
 and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 
+## 2026-12-25 · Network and battery status
+
+Click Wired or open the gear → Status for local traffic rates and
+battery information. See [settings and undo](docs/ownership.md) and
+[generation 16 checks](docs/qemu.md). The three-boot memory result below
+applies to generation 15.
+
 ## 2026-12-21 · Native desktop memory in KVM
 
 Generation 15 passed the 1,000,000,000-byte idle limit on all 36

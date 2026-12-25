@@ -10,12 +10,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-ORDER = ("ram", "agents", "clock", "scene", "disk", "volume", "power")
+ORDER = ("ram", "agents", "clock", "scene", "disk", "network", "volume", "power")
 PINS = ("appearance", "terminal", "calendar", "scene")
 DEFAULTS = {
     "schemaVersion": 1,
     "bar": {"height": 34, "opacity": 94, "radius": 16, "layout": "floating", "agents": "on", "date": "on", "power": "on",
-            "order": list(ORDER), "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
+            "order": list(ORDER), "network": "on", "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
     "dock": {"visibility": "intelligent", "pins": list(PINS), "size": "medium"},
     "wallpaper": {"source": "dawn", "depth": "auto"},
     "palette": {"mode": "wallpaper", "locks": {}},
@@ -86,6 +86,11 @@ def load(path):
             data["dock"].setdefault("pins", list(PINS))
             data["dock"].setdefault("size", "medium")
         if isinstance(data.get("bar"), dict):
+            bar = data["bar"]
+            order = bar.get("order")
+            if ("network" not in bar and isinstance(order, list)
+                    and "network" not in order and "volume" in order):
+                order.insert(order.index("volume"), "network")
             for name in (*ORDER, "date", "order", "opacity", "radius"):
                 if name == "clock":
                     continue
@@ -105,6 +110,11 @@ def write_atomic(path, data):
             stored = copy.deepcopy(data)
             if stored["wallpaper"]["depth"] == "auto":
                 del stored["wallpaper"]["depth"]
+            bar = stored["bar"]
+            order = bar["order"]
+            if bar["network"] == "on" and order.index("network") + 1 == order.index("volume"):
+                del bar["network"]
+                order.remove("network")
             json.dump(stored, stream, indent=2)
             stream.write("\n")
             stream.flush()
