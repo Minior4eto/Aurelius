@@ -112,3 +112,35 @@ The difference includes all intervening changes. It cannot isolate
 one component. No system or user units failed at the end of the runs.
 This result covers the current guest workload only. Repeat when adding
 services and later on physical hardware.
+
+## 2026-12-26 · Generation 17 visual refinement
+
+The [refined shell](https://github.com/Minior4eto/Aurelius/commit/942c6df90b841d07eac765e43710059bda747f55)
+passed all 36 readings across three cold boots in KVM. The median was
+890,445,824 bytes. Peak use left 107,612,672 bytes below the strict
+1,000,000,000-byte limit.
+
+| Guest run | Median bytes | Maximum bytes | Swap used |
+|---|---:|---:|---:|
+| Generation 16, one existing session | 873,758,720 | 873,779,200 | 0 |
+| Generation 17, cold boot 1 | 892,370,944 | 892,387,328 | 0 |
+| Generation 17, cold boot 2 | 890,445,824 | 890,458,112 | 0 |
+| Generation 17, cold boot 3 | 813,883,392 | 813,912,064 | 0 |
+
+The new peak was 18,608,128 bytes above the single baseline peak.
+The baseline session had already been running for several minutes
+before the sampler started. Boot 3 was lower than the other two despite
+the same active service and layer checks. The reason is unknown. These
+system-wide measurements cannot isolate the cost of the new components.
+
+Use the generation 15 protocol above with the same guest and saved
+profile, including Moonrise and the Smart dock. Generation 17 used the
+new defaults for the serif clock, glass and corners. All three boots
+used 1280 × 800 and llvmpipe with LLVM 21.1.8. The desktop, audio,
+DHCP and firewall services were active. No application windows or
+failed units were reported. No caches were dropped. The same sampler
+ran from 300 to 355 seconds at five-second intervals. An initial
+service launch with a relative script path produced no samples.
+Using the absolute guest path fixed it. All three counted runs began
+from power off after that fix. This covers the default guest desktop.
+Other wallpapers and physical hardware need separate measurements.

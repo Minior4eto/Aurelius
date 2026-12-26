@@ -11,7 +11,8 @@ and [AGENTS.md](AGENTS.md) for the updated publication instructions.
 Open the sliders → Appearance to preview clock type, weight, size,
 placement, surface finish and corners. See [before and after](docs/preview.md),
 [settings and rollback](docs/ownership.md) and [guest checks](docs/qemu.md).
-The visual changes are ready for review. Milestone one remains open.
+[All 36 idle readings](docs/measurements.md) passed across three cold boots,
+peaking at 892,387,328 bytes in KVM. Milestone one remains open.
 
 ## 2026-12-25 · Network and battery status
 
