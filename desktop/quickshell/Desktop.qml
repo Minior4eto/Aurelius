@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import "Palette.js" as Palette
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -183,14 +184,13 @@ Scope {
     }
     readonly property var scene: imageReady && automatic ? tones : night ? moon : sun
     readonly property bool dark: automatic && scene.sky.hslLightness < .5
-    readonly property color ink: dark ? "#f4fbff" : "#241c29"
-    readonly property color glass: Qt.alpha(automatic
-        ? Qt.tint(scene.sky, Qt.alpha(dark ? scene.ink : scene.mist,.78)) : "#edeef2",.94)
-    readonly property color surface: Qt.alpha(glass, (draft?.bar.opacity ?? 94)/100)
-    readonly property color rim: Qt.alpha(dark ? scene.mist : ink, dark ? .33 : .21)
-    readonly property color sheen: Qt.alpha("white", dark ? .085 : .22)
-    readonly property color edge: Qt.alpha(automatic ? scene.ridge : ink,.42)
-    readonly property color derived: automatic ? (dark ? scene.mist : Qt.darker(scene.ridge,1.35)) : "#505674"
+    Theme { id: design; shell: win }
+    readonly property alias theme: design
+    readonly property color ink: design.text
+    readonly property color glass: Qt.alpha(design.base,.97)
+    readonly property color rim: design.outline
+    readonly property color edge: Qt.alpha(ink,.18)
+    readonly property color derived: design.primary
     readonly property string locked: draft?.palette.locks.accent ?? ""
     readonly property color accent: locked || derived
     function onColour(col) { return Palette.foreground(col) }
@@ -249,6 +249,8 @@ Scope {
             // Only reveal the new digits once their matching background dominates.
             opacity: win.imageReady ? photo.opacity :
                 Math.max(0, ((win.night ? moon.opacity : 1-moon.opacity) - .75)*4)
+            theme: design
+            options: win.draft?.style ?? ({})
             landscape: win.night ? moon : sun
             now: clock.date
             mode: win.draft?.wallpaper.depth ?? "auto"
@@ -258,19 +260,45 @@ Scope {
         }
         component LabelText: Text {
             color: win.ink
-            font.pixelSize: 13
+            font.family: Style.family
+            font.pixelSize: Style.body
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
         component Action: Chip { ink: win.ink; tint: win.derived }
         component Section: LabelText {
-            font { pixelSize: 14; weight: Font.DemiBold }
+            font { pixelSize: Style.heading; weight: Font.DemiBold }
             height: 28
+        }
+        component Options: Flow {
+            id: choices
+            required property string key
+            required property string label
+            required property var values
+            width: parent.width
+            spacing: 5
+            LabelText {
+                text: choices.label
+                width: choices.values.length > 3 || choices.width < 345 ? choices.width : 84
+                height: width === choices.width ? 22 : 34
+                color: design.muted
+            }
+            Repeater {
+                model: choices.values
+                Action {
+                    required property string modelData
+                    text: modelData[0].toUpperCase()+modelData.slice(1)
+                    width: choices.values.length > 3 ? Math.max(60,(choices.width-20)/5) : implicitWidth
+                    chosen: win.draft?.style[choices.key] === modelData
+                    onClicked: win.change("style",choices.key,modelData)
+                }
+            }
         }
         component Measure: Column {
             id: measure
             required property string key
             required property string label
+            property string section: "bar"
             required property int low
             required property int high
             property string unit: " px"
@@ -289,8 +317,8 @@ Scope {
                 height: 24
                 width: parent.width
                 from: measure.low; to: measure.high; stepSize: 1
-                value: win.draft?.bar[measure.key] ?? from
-                onMoved: win.change("bar",measure.key,Math.round(value))
+                value: win.draft?.[measure.section][measure.key] ?? from
+                onMoved: win.change(measure.section,measure.key,Math.round(value))
                 background: Rectangle {
                     x: parent.leftPadding; y: parent.height/2-2
                     height: 4; width: parent.availableWidth
@@ -324,9 +352,9 @@ Scope {
             y: win.layered ? 0 : bar.y + bar.height + 10
             width: Math.min(524, stage.width-24)
             height: 276
-            radius: 22
-            color: win.glass
-            border.color: win.rim
+            radius: design.corner
+            color: "transparent"
+            Glass { anchors.fill: parent; theme: design; dense: true; elevated: false }
             readonly property bool wide: width >= 480
             property int offset: 0
             onVisibleChanged: if (!visible) offset = 0
@@ -444,9 +472,9 @@ Scope {
             y: win.layered ? 0 : bar.y + bar.height + 10
             width: Math.min(444,bar.width)
             height: Math.min(form.implicitHeight+174,stage.height-bar.height-bar.y-18)
-            radius: 22
-            color: win.glass
-            border.color: win.rim
+            radius: design.corner
+            color: "transparent"
+            Glass { anchors.fill: parent; theme: design; dense: true; elevated: false }
             LabelText {
                 x: 20; y: 17
                 text: "Control centre"
@@ -489,7 +517,7 @@ Scope {
                         visible: win.page === 0
                     }
                     StatusPanel { bar: stage.desktopBar; width: parent.width; visible: win.page === 3 && win.editing }
-                    Modules { bar: bar; width: parent.width; visible: win.modulesOpen }
+                    Modules { bar: stage.desktopBar; width: parent.width; visible: win.modulesOpen }
                     Column {
                         visible: win.page === 1
                         width: parent.width
@@ -508,6 +536,22 @@ Scope {
                                 }
                             }
                         }
+                        Column {
+                            width: parent.width; spacing: Style.gap
+                            visible: win.draft?.wallpaper.depth !== "off"
+                            Options { key: "typeface"; label: "Typeface"; values: ["serif","sans","mono"] }
+                            Options { key: "weight"; label: "Weight"; values: ["regular","bold"] }
+                            Measure { section: "style"; key: "size"; label: "Clock size"; low: 70; high: 120; unit: "%" }
+                            Options { key: "position"; label: "Position"; values: ["auto","left","center","right","lower"] }
+                            LabelText {
+                                width: parent.width; wrapMode: Text.Wrap; color: design.muted
+                                text: "Depth works with Auto placement on supported landscapes. Other positions use a plain clock."
+                                font.pixelSize: Style.caption
+                            }
+                        }
+                        Section { text: "Surfaces" }
+                        Options { key: "material"; label: "Finish"; values: ["glass","satin","solid"] }
+                        Measure { section: "style"; key: "radius"; label: "Panel and dock corners"; low: 0; high: 32 }
                         Rectangle {
                             width: parent.width; height: measures.implicitHeight+24
                             radius: 16; color: Qt.alpha(win.ink,.055)
@@ -515,7 +559,7 @@ Scope {
                                 id: measures
                                 x: 16; y: 12; width: parent.width-32; spacing: 9
                                 Measure { key: "height"; label: "Bar height"; low: 24; high: 64 }
-                                Measure { key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
+                                Measure { enabled: design.material !== "solid"; opacity: enabled ? 1 : .5; key: "opacity"; label: "Glass opacity"; low: 75; high: 100; unit: "%" }
                                 Measure { key: "radius"; label: "Bar corners"; low: 0; high: 32 }
                             }
                         }

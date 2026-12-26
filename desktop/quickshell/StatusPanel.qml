@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import Quickshell.Io
 import Quickshell.Services.UPower
 import "Network.js" as Network
@@ -42,8 +43,9 @@ Column {
     }
 
     component Label: Text {
+        font.family: Style.family
         color: panel.shell.ink
-        font.pixelSize: 13
+        font.pixelSize: Style.caption
         textFormat: Text.PlainText
         elide: Text.ElideRight
     }

@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
@@ -19,7 +20,7 @@ MouseArea {
     visible: mode !== "off" && (shell.layered || !shell.editing || parent.width >= 1000)
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    width: icons.width + 26
+    width: icons.width + 44
     height: extent + 42
     MouseArea {
         id: handle
@@ -38,26 +39,17 @@ MouseArea {
         color: dock.shell.ink
         visible: !dock.revealed
     }
-    Rectangle {
-        width: parent.width; height: dock.extent+20; radius: height*.35
-        y: dock.revealed ? 8 : 90
+    Glass {
+        theme: dock.shell.theme
+        width: parent.width-16; x: 8; height: dock.extent+22
+        y: dock.revealed ? 8 : dock.height
         opacity: dock.revealed ? 1 : 0
-        Behavior on y { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
-        color: dock.shell.surface
-        border.color: dock.shell.rim
-        Rectangle {
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0,parent.radius-1)
-            gradient: Gradient {
-                GradientStop { position: 0; color: dock.shell.sheen }
-                GradientStop { position: 1; color: "transparent" }
-            }
-        }
+        Behavior on y { Motion { duration: Style.glide } }
+        Behavior on opacity { NumberAnimation { duration: Style.quick } }
         Row {
             id: icons
             anchors.centerIn: parent
-            spacing: 10
+            spacing: Style.gap+4
             Repeater {
                 model: dock.shell.draft?.dock.pins ?? []
                 Rectangle {
@@ -65,21 +57,36 @@ MouseArea {
                     required property int index
                     readonly property int action: dock.shell.actions.indexOf(modelData)
                     required property string modelData
-                    width: dock.extent; height: width; radius: width*.31
-                    color: [dock.shell.accent, dock.shell.scene.ink, dock.shell.scene.mist, dock.shell.scene.ridge][action]
-                    border.color: Qt.alpha("white",.24)
-                    scale: pointer.containsMouse ? 1.09 : 1
+                    width: dock.extent; height: width; radius: Math.min(dock.shell.theme.corner*.6,width*.36)
+                    readonly property var theme: dock.shell.theme
+                    color: [dock.shell.accent,theme.text,theme.contrast,theme.secondary][action]
+                    border.color: Qt.alpha("white",.35)
+                    scale: pointer.pressed ? .95 : pointer.containsMouse ? 1.09 : 1
                     transform: Translate {
                         y: pointer.containsMouse ? -4 : 0
-                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on y { Motion { duration: Style.glide } }
                     }
-                    Behavior on scale { NumberAnimation { duration: 120 } }
-                    Text {
+                    Behavior on scale { Motion {} }
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 1
+                        radius: Math.max(0,icon.radius-1)
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.alpha("white",.20*icon.theme.shine) }
+                            GradientStop { position: 1; color: Qt.alpha("black",.09*icon.theme.shine) }
+                        }
+                    }
+                    Symbol {
                         anchors.centerIn: parent
                         color: dock.shell.onColour(icon.color)
-                        font.pixelSize: icon.action === 1 ? 17 : 22
-                        font.bold: true
-                        text: ["Λ","›_",Qt.formatDate(dock.now,"dd"),dock.shell.night ? "☀" : "☾"][icon.action]
+                        extent: Math.round(icon.width*(icon.action === 2 ? .77 : .58))
+                        glyph: ["mark","terminal","calendar",dock.shell.night ? "sun" : "moon"][icon.action]
+                    }
+                    Text {
+                        visible: icon.action === 2
+                        anchors.centerIn: parent; anchors.verticalCenterOffset: icon.width*.115
+                        color: dock.shell.onColour(icon.color)
+                        font { family: Style.family; bold: true; pixelSize: Math.round(icon.width*.27) }
+                        text: Qt.formatDate(dock.now,"dd")
                     }
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter

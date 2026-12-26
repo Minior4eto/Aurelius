@@ -14,14 +14,21 @@ ORDER = ("ram", "agents", "clock", "scene", "disk", "network", "volume", "power"
 PINS = ("appearance", "terminal", "calendar", "scene")
 DEFAULTS = {
     "schemaVersion": 1,
+    "style": {"typeface": "serif", "weight": "regular", "size": 100,
+              "position": "auto", "material": "glass", "radius": 22},
     "bar": {"height": 34, "opacity": 94, "radius": 16, "layout": "floating", "agents": "on", "date": "on", "power": "on",
             "order": list(ORDER), "network": "on", "ram": "on", "disk": "on", "volume": "on", "scene": "on"},
     "dock": {"visibility": "intelligent", "pins": list(PINS), "size": "medium"},
     "wallpaper": {"source": "dawn", "depth": "auto"},
     "palette": {"mode": "wallpaper", "locks": {}},
 }
-RANGES = {"bar.height": (24, 64), "bar.opacity": (75, 100), "bar.radius": (0, 32)}
+RANGES = {"bar.height": (24, 64), "bar.opacity": (75, 100), "bar.radius": (0, 32),
+          "style.size": (70, 120), "style.radius": (0, 32)}
 CHOICES = {
+    "style.typeface": ("serif", "sans", "mono"),
+    "style.weight": ("regular", "bold"),
+    "style.position": ("auto", "left", "center", "right", "lower"),
+    "style.material": ("glass", "satin", "solid"),
     "bar.layout": ("floating", "full", "islands", "split", "minimal"),
     **{f"bar.{key}": ("on", "off") for key in (*ORDER, "date") if key != "clock"},
     "dock.size": ("small", "medium", "large"),
@@ -44,7 +51,7 @@ def validate(data):
         raise ValueError("Check the configuration fields")
     if type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
         raise ValueError("Unsupported schema version")
-    for section in ("wallpaper", "palette", "bar", "dock"):
+    for section in ("style", "wallpaper", "palette", "bar", "dock"):
         if not isinstance(data[section], dict) or set(data[section]) != set(DEFAULTS[section]):
             raise ValueError(f"Check the {section} fields")
     order = data["bar"]["order"]
@@ -81,6 +88,7 @@ def load(path):
     if isinstance(data, dict):
         if isinstance(data.get("wallpaper"), dict):
             data["wallpaper"].setdefault("depth", "auto")
+        data.setdefault("style", DEFAULTS["style"].copy())
         data.setdefault("dock", DEFAULTS["dock"].copy())
         if isinstance(data["dock"], dict):
             data["dock"].setdefault("pins", list(PINS))
@@ -108,6 +116,8 @@ def write_atomic(path, data):
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             # Keep the default representation readable by the generation 12 writer.
             stored = copy.deepcopy(data)
+            if stored["style"] == DEFAULTS["style"]:
+                del stored["style"]
             if stored["wallpaper"]["depth"] == "auto":
                 del stored["wallpaper"]["depth"]
             bar = stored["bar"]

@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import "Network.js" as Network
 import QtQuick.Controls
 import Quickshell
@@ -67,9 +68,17 @@ Item {
         disk: "Disk " + disk,
         volume: !audio ? "Audio –" : audio.muted ? "Muted" : "Vol " + Math.round(audio.volume*100) + "%",
         power: hasBattery ? "Bat " + Math.round(battery.percentage*100) + "%" : "Bat –",
-        agents: "✳ Claude –  ›_ Codex –",
-        scene: shell.imageReady ? "▧ Photo" : shell.night ? "☾ Moonrise" : "☀ Daybreak"
+        agents: "Claude –   Codex –",
+        scene: shell.imageReady ? "Photo" : shell.night ? "Moonrise" : "Daybreak"
     })
+    readonly property var symbols: ({
+        network: route?.label === "Wi-Fi" ? "wifi" : "network",
+        scene: shell.imageReady ? "photo" : shell.night ? "moon" : "sun",
+        agents: "terminal", volume: audio?.muted ? "mute" : "volume"
+    })
+    function caption(key) {
+        return values[key].replace(/^(RAM|Disk|Vol|Bat) /,"")
+    }
     readonly property bool inspecting: shell.editing && shell.modulesOpen
     function wanted(key) {
         return shell.visible && (inspecting || leftKeys.includes(key) || rightKeys.includes(key))
@@ -111,7 +120,7 @@ Item {
         let result = []
         for (const key of keys) {
             if (!enabledReading(key)) continue
-            const length = Math.ceil(metrics.advanceWidth(values[key])) + 14
+            const length = Math.ceil(metrics.advanceWidth(caption(key))) + 36
             if (length <= space) {
                 result.push(key)
                 space -= length
@@ -119,17 +128,27 @@ Item {
         }
         return result
     }
-    FontMetrics { id: metrics; font.pixelSize: 13 }
+    FontMetrics { id: metrics; font.family: Style.family; font.pixelSize: Style.body }
     readonly property real side: (width-time.width)/2 - 44
     readonly property var leftKeys: group(true, compact ? 0 : side-(shell.workspace > 5 ? 244 : 212))
-    readonly property var rightKeys: group(false, side-72)
+    readonly property var rightKeys: group(false, side-80)
     readonly property bool overflow: !minimal && order.some(key => enabledReading(key)
         && !leftKeys.includes(key) && !rightKeys.includes(key))
-    component Reading: Caption {
+    component Reading: Row {
+        id: reading
         required property string modelData
-        text: bar.values[modelData]
+        height: bar.height
+        spacing: 5
+        Symbol {
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: bar.symbols[reading.modelData] ?? reading.modelData
+            color: bar.shell.derived
+        }
+        Caption { text: bar.caption(reading.modelData) }
         opacity: hoverReading.hovered ? 1 : modelData === "agents" ? .72 : .91
-        font.pixelSize: 13
+        scale: hoverReading.hovered ? 1.035 : 1
+        Behavior on scale { Motion {} }
+        Behavior on opacity { NumberAnimation { duration: Style.quick } }
         HoverHandler { id: hoverReading; cursorShape: Qt.PointingHandCursor }
         ToolTip.visible: hoverReading.hovered
         ToolTip.delay: 350
@@ -143,34 +162,33 @@ Item {
     width: parent.width - 2*x
     height: prefs?.height ?? 34
 
-    component Surface: Rectangle {
+    component Surface: Glass {
+        theme: bar.shell.theme
+        elevated: !!bar.x
         height: bar.height
         radius: bar.x ? Math.min(height/2,bar.prefs?.radius ?? 16) : 0
-        Behavior on radius { NumberAnimation { duration: 140 } }
-        color: bar.shell.surface
-        border.color: bar.shell.rim
-        Rectangle {
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0,parent.radius-1)
-            gradient: Gradient {
-                GradientStop { position: 0; color: bar.shell.sheen }
-                GradientStop { position: 1; color: "transparent" }
-            }
-        }
+    }
+    component BarButton: Symbol {
+        anchors.verticalCenter: parent.verticalCenter
+        extent: 19
+        color: hover.hovered ? bar.shell.ink : bar.shell.derived
+        scale: hover.hovered ? 1.12 : 1
+        HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+        Behavior on scale { Motion {} }
     }
     component Caption: Text {
         height: bar.height
         verticalAlignment: Text.AlignVCenter
         color: bar.shell.ink
-        font.pixelSize: 13
+        font { family: Style.family; pixelSize: Style.body }
         elide: Text.ElideRight
     }
     component Rule: Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        width: 1; height: 15; color: bar.shell.edge
+        width: 1; height: 13; color: bar.shell.edge
     }
     Surface { visible: !bar.islands; width: parent.width }
-    Surface { visible: bar.islands; width: left.width + 28 }
+    Surface { visible: bar.islands; width: leftGroup.width + 28 }
     Surface {
         visible: bar.islands && !bar.split
         anchors.horizontalCenter: parent.horizontalCenter
@@ -179,21 +197,20 @@ Item {
     Surface {
         visible: bar.islands
         anchors.right: parent.right
-        width: right.width + 28 + (bar.split ? time.width + 22 : 0)
+        width: rightGroup.width + 28 + (bar.split ? time.width + 22 : 0)
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: bar.shell.editing = true
     }
     Row {
-        id: left
-        x: 14
+        id: leftGroup
+        x: Style.inset-2
         height: parent.height
-        spacing: bar.compact ? 5 : 8
-        Caption {
-            text: "Λ"
-            font { pixelSize: 20; bold: true }
-            color: bar.shell.derived
+        spacing: bar.compact ? 5 : Style.gap
+        BarButton {
+            glyph: "mark"
+            Accessible.name: "Appearance"
             TapHandler { onTapped: bar.shell.editing = true }
         }
         Rule {}
@@ -206,9 +223,9 @@ Item {
                 readonly property bool active: modelData === bar.shell.workspace && modelData > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24
-                height: Math.min(24,bar.height-4)
-                radius: height/2
-                Behavior on color { ColorAnimation { duration: 135 } }
+                height: Math.min(22,bar.height-4)
+                radius: Math.min(height/2,bar.prefs?.radius ?? 16)
+                Behavior on color { ColorAnimation { duration: Style.quick; easing.type: Easing.OutCubic } }
                 color: active ? bar.shell.accent : hover.hovered ? Qt.alpha(bar.shell.ink,.14) : "transparent"
                 Caption {
                     anchors.centerIn: parent
@@ -231,19 +248,19 @@ Item {
     }
     Caption {
         id: time
-        x: bar.split ? right.x-width-22 : (bar.width-width)/2
+        x: bar.split ? rightGroup.x-width-22 : (bar.width-width)/2
         text: Qt.formatDateTime(bar.now, bar.width < 630 || bar.minimal || bar.prefs?.date !== "on"
                                 ? "HH:mm" : "HH:mm    ddd  d MMM")
-        font { weight: Font.DemiBold; pixelSize: 14 }
+        font { weight: Font.DemiBold; pixelSize: 14; letterSpacing: .45 }
         color: bar.shell.derived
         TapHandler { onTapped: bar.shell.calendarOpen = !bar.shell.calendarOpen }
     }
     Row {
-        id: right
+        id: rightGroup
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: Style.inset-2
         height: parent.height
-        spacing: 12
+        spacing: Style.gap+6
         Repeater { model: bar.rightKeys; Reading {} }
         Caption {
             visible: bar.overflow && bar.width > 330
@@ -251,9 +268,9 @@ Item {
             TapHandler { onTapped: bar.shell.editModules() }
         }
         Rule { visible: bar.rightKeys.length > 0 }
-        Caption {
-            text: "⚙"
-            font.pixelSize: 19
+        BarButton {
+            glyph: "controls"
+            Accessible.name: "Control centre"
             MouseArea {
                 anchors.fill: parent; anchors.margins: -5
                 cursorShape: Qt.PointingHandCursor

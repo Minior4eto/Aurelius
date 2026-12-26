@@ -49,6 +49,40 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.run_tool("set", "bar.order", expected).returncode, 0)
         self.assertEqual(json.loads(self.path.read_text())["bar"], old["bar"])
 
+    def test_visual_preferences(self):
+        state = json.loads(self.run_tool("state").stdout)
+        original = self.path.read_bytes()
+        self.assertNotIn("style", json.loads(original))
+        self.assertEqual(self.run_tool("get", "style.typeface").stdout.strip(), "serif")
+        self.assertEqual(self.path.read_bytes(), original)
+        style = dict(typeface="mono", weight="bold", size=120, position="left",
+                     material="solid", radius=0)
+        state["config"]["style"] = style
+        save = ("save", state["revision"], json.dumps(state["config"]))
+        self.assertEqual(self.run_tool(*save).returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text())["style"], style)
+        self.assertEqual(self.run_tool("set", "style.typeface", "sans").returncode, 0)
+        self.assertIn("elsewhere", self.run_tool(*save).stderr)
+        self.assertEqual(self.run_tool("undo").returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text())["style"], style)
+        for key, value in (("position", "lower"), ("material", "satin"), ("radius", "32"),
+                           ("size", "70"), ("position", "right"), ("position", "center")):
+            self.assertEqual(self.run_tool("set", "style."+key, value).returncode, 0)
+            self.assertEqual(self.run_tool("get", "style."+key).stdout.strip(), value)
+
+    def test_invalid_visual_preferences_preserve_file(self):
+        state = json.loads(self.run_tool("state").stdout)
+        original = self.path.read_bytes()
+        for key, value in (("size", "69"), ("size", "121"), ("radius", "-1"), ("radius", "33"),
+                           ("material", "fog"), ("position", "edge"), ("weight", "ultra"),
+                           ("typeface", "custom")):
+            self.assertEqual(self.run_tool("set", "style."+key, value).returncode, 1)
+        for style in ({}, None, dict(state["config"]["style"], size=True)):
+            state["config"]["style"] = style
+            self.assertEqual(self.run_tool("save", state["revision"],
+                                           json.dumps(state["config"])).returncode, 1)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def test_depth_clock_legacy_save_and_undo(self):
         state = json.loads(self.run_tool("state").stdout)
         self.assertEqual(state["config"]["wallpaper"]["depth"], "auto")

@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import QtQuick.Controls
 
 Column {
@@ -10,8 +11,9 @@ Column {
     spacing: compact ? 8 : 12
 
     component Heading: Text {
+        font.family: Style.family
         color: centre.shell.ink
-        font { pixelSize: 14; weight: Font.DemiBold }
+        font { pixelSize: Style.body; weight: Font.DemiBold }
     }
     component Tile: Button {
         id: tile
@@ -33,10 +35,10 @@ Column {
                 x: 5; anchors.verticalCenter: parent.verticalCenter
                 width: 34; height: 34; radius: 17
                 color: tile.active ? centre.shell.accent : Qt.alpha(centre.shell.ink,.09)
-                Heading {
+                Symbol {
                     anchors.centerIn: parent
-                    text: tile.glyph
-                    font.pixelSize: 17
+                    glyph: tile.glyph
+                    extent: 19
                     color: tile.active ? centre.shell.onColour(centre.shell.accent) : centre.shell.ink
                 }
             }
@@ -95,7 +97,7 @@ Column {
                     Heading {
                         x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                         text: sceneButton.text
-                        font.pixelSize: 13
+                        font.pixelSize: Style.caption
                     }
                     Heading {
                         visible: sceneButton.selected
@@ -130,13 +132,13 @@ Column {
     Grid {
         columns: 2; spacing: 10
         Tile {
-            text: "Colours"; glyph: "◐"
+            text: "Colours"; glyph: "colours"
             active: centre.shell.automatic
             detail: active ? "Automatic" : "Neutral"
             onClicked: centre.shell.change("palette","mode",active ? "neutral" : "wallpaper")
         }
         Tile {
-            text: "Dock"; glyph: "▤"
+            text: "Dock"; glyph: "dock"
             readonly property string mode: centre.shell.draft?.dock.visibility ?? "off"
             active: mode !== "off"
             detail: ({intelligent:"Smart",always:"Always",auto:"Auto",off:"Off"})[mode]
@@ -146,13 +148,13 @@ Column {
             }
         }
         Tile {
-            text: "Date"; glyph: "◷"
+            text: "Date"; glyph: "clock"
             active: centre.bar.prefs?.date === "on"
             detail: active ? "With clock" : "Hidden"
             onClicked: centre.shell.change("bar","date",active ? "off" : "on")
         }
         Tile {
-            text: "Agents"; glyph: "›_"
+            text: "Agents"; glyph: "terminal"
             active: centre.bar.prefs?.agents === "on"
             detail: active ? "On" : "Off"
             onClicked: centre.shell.change("bar","agents",active ? "off" : "on")

@@ -261,3 +261,31 @@ clock. Switch to Daybreak and back. The white clock should not appear
 against the peach sky, and the background should stay visible between
 scenes. Keeping the lower landscape ready avoids a blank frame while
 its canvas paints. Revert the change and rebuild to undo.
+
+## Visual review · 26 December 2026
+
+These captures compare generation 16 and generation 17 at 1280 × 800
+in the same KVM guest. Both used the same saved profile, including
+the Islands layout and 32 px bar. The clock and live readings reflect
+capture time. Click a thumbnail to inspect the full-size PNG.
+
+| Scene | Before | After |
+|---|---|---|
+| Moonrise | [![Moonrise before](visual/before-moonrise.png)](visual/before-moonrise.png) | [![Moonrise after](visual/after-moonrise.png)](visual/after-moonrise.png) |
+| Daybreak | [![Daybreak before](visual/before-daybreak.png)](visual/before-daybreak.png) | [![Daybreak after](visual/after-daybreak.png)](visual/after-daybreak.png) |
+
+A third pair used a local coastal sunset JPEG. That image and its
+screenshots stay local. The sampled warm colours, contrast panel and
+photo icon appeared without changing the saved accent.
+
+Open [Appearance](visual/appearance.png) to preview the new controls.
+The screenshot shows Sans, Bold, Left and Satin. Save and restart
+Quickshell, then check the selected values with the [shared writer](ownership.md).
+Use Undo after a single save to restore the previous choices. For a
+disposable preview use the commands at the top of this page.
+
+The glass is drawn with translucent fills, a directional gradient and
+two edges. Layered silhouettes soften the shadow. No blur service,
+external icon download or continuous animation was added. The desktop
+clock still uses the shared minute clock. Only the landscape clock
+uses a Canvas and the existing ridge paths.

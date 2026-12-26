@@ -1,4 +1,5 @@
 import QtQuick
+import "Style.js" as Style
 import QtQuick.Controls
 
 Column {
@@ -19,11 +20,12 @@ Column {
     }
 
     Text {
+        font.family: Style.family
         width: parent.width
         text: "Drag a row above the clock for the left side or below it for the right."
         wrapMode: Text.Wrap
         color: editor.shell.ink
-        font.pixelSize: 13
+        font.pixelSize: Style.caption
     }
     Column {
         id: list
@@ -52,6 +54,7 @@ Column {
                            Qt.alpha(editor.shell.ink, row.clock ? .16 : .065)
                     border.color: row.clock ? editor.shell.derived : "transparent"
                     Text {
+                        font.family: Style.family
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         text: row.clock ? "◷" : "⠿"
                         font.pixelSize: 17; color: editor.shell.derived
@@ -59,11 +62,13 @@ Column {
                     Column {
                         x: 36; anchors.verticalCenter: parent.verticalCenter
                         Text {
+                            font.family: Style.family
                             text: row.clock ? "Clock" : (row.index < editor.divider ? "Left" : "Right") +
                                   "  ·  " + editor.bar.names[row.modelData]
-                            font.pixelSize: 13; font.bold: true; color: editor.shell.ink
+                            font.pixelSize: Style.caption; font.bold: true; color: editor.shell.ink
                         }
                         Text {
+                            font.family: Style.family
                             text: row.clock ? "Centre" : editor.bar.values[row.modelData]
                             width: 140; elide: Text.ElideRight
                             font.pixelSize: 12; color: editor.shell.ink

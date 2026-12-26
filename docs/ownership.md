@@ -135,3 +135,49 @@ without rewriting them on read. To roll back to generation 15, enable Network,
 place it immediately before Audio in Modules and save. This omits the new
 fields on disk. Check the same settings before using an older writer with
 a backup created by a newer one.
+
+## Visual settings
+
+Open the sliders at the right of the bar → Appearance, or right-click
+the bar. Narrow editors call this tab Style. Preview a choice and use
+Save to keep it. Cancel discards the entire draft. The same
+`aurelius-settings` writer validates the CLI and the editor. Version 1
+files without a style block expand in memory. An explicit save omits
+that block when all six choices match the defaults.
+
+| Setting | Default | Other choices |
+|---|---|---|
+| style.typeface | serif (FreeSerif) | sans (FreeSans), mono (FreeMono) |
+| style.weight | regular | bold |
+| style.size | 100 | 70–120 percent |
+| style.position | auto | left, center, right, lower |
+| style.material | glass | satin, solid |
+| style.radius | 22 | 0–32 logical pixels |
+
+The desktop clock keeps the existing Depth, Plain and Off preference.
+Auto placement follows the landscape focal point when Depth is available.
+Manual positions and photos use a contrast panel. Left, center and right
+sit near the top. Lower sits above the dock. Small screens limit the size.
+
+Glass and Satin use the existing bar.opacity for the bar and dock.
+Satin reduces the highlights. Solid keeps the saved opacity for later
+and renders an opaque base. The clock panel and popovers retain a denser
+background. Bar corners still use bar.radius independently. Full width
+keeps square ends. Other outer surfaces use style.radius capped to fit.
+
+```sh
+aurelius-settings set style.typeface mono
+aurelius-settings get style.typeface
+aurelius-settings undo
+```
+
+To return to generation 16, restore all six defaults above and Save
+before selecting the earlier generation. Its writer cannot read custom
+style blocks. Avoid undoing into a newer backup on that generation.
+
+In desktop/quickshell/, Theme.qml derives roles from the active scene,
+palette mode and accent lock. Style.js holds the text scale, font families,
+spacing and motion constants. Glass.qml draws highlights and a stepped
+shadow without a blur pass. Symbol.qml loads the local icons/ SVGs.
+Desktop.qml owns the draft and controls. DepthClock.qml, Bar.qml and
+Dock.qml render them. Home Manager installs this directory as a unit.

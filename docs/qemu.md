@@ -425,3 +425,29 @@ To repeat, run `bash tests/desktop.sh` after login and open Status during
 local network activity. Follow [rollback instructions](ownership.md) before
 selecting generation 15. Repeat the [three cold boots](measurements.md)
 before claiming an idle result for this change. Fresh installation remains open.
+
+## Visual refinement · 26 December 2026
+
+The generation 16 guest was snapshotted while powered off. The source
+backup is /etc/aurelius-gen16. Preview testing exposed an unavailable
+easing enum in a shared script and a Canvas font parsing warning. Moving
+the curve to Motion.qml and using single-word FreeFont family names
+for the clock resolved both. The largest monospaced time initially
+overlapped the sun. The clock now accounts for the focal point and
+limits how far the skyline can cover the digits.
+
+The locked flake check, 4.2 GiB closure build and switch to generation 17
+passed. Installed QML matched the staged directory. The host and guest
+passed 20 Python tests. Native layer checks reported 41 px reserved.
+Selecting Sans, Bold, Left and Satin in Appearance, saving and restarting
+Quickshell retained all four choices. CLI undo and cancelling a second
+draft returned the original configuration byte for byte. The original
+undo backup was restored after the tests.
+
+The [visual comparison](preview.md) covers two built-in scenes and one
+local photo. To repeat, run `bash tests/desktop.sh` after login, use
+Appearance to switch scenes, check the desktop and cancel the draft.
+See [ownership](ownership.md) before reverting. Host Qt lint still
+reports incomplete Quickshell imports and unqualified QML access.
+The VM reported EGL, portal and Wayland text input warnings. Physical
+hardware and fresh installation remain unverified.
